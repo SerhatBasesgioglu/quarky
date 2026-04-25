@@ -1,0 +1,36 @@
+# Quarky
+
+## Repo Shape
+- No root package/task runner. Work from the subproject directory you are changing: `frontend/` for Angular, `backend/` for ASP.NET Core, `db-hydrator/` for seed scripts.
+- `frontend/` is an Angular 19 standalone-component app, not an NgModule-based app. Entry wiring is `src/main.ts` -> `src/app/app.config.ts` -> `src/app/app.routes.ts`.
+- `backend/` is a single .NET 8 Web API project (`Quarky.csproj`) with EF Core + Npgsql. Controllers live in `backend/Controllers/`; migrations are checked in under `backend/Migrations/`.
+
+## Commands
+- Frontend install: `npm ci` in `frontend/`.
+- Frontend dev server: `npm start` in `frontend/` (`ng serve`, default Angular dev config, serves on `http://localhost:4200`).
+- Frontend build: `npm run build` in `frontend/`. There is no separate lint or typecheck script; the Angular build is the main static verification step.
+- Frontend tests: `npm test` in `frontend/` (Karma/Jasmine).
+- Backend run: `dotnet run` in `backend/`. Launch settings bind HTTP to `http://localhost:8080` and open Swagger in development.
+- Backend build: `dotnet build Quarky.sln` in `backend/`.
+- Full local stack: `docker compose up --build` from repo root starts API on `:8080`, UI on `:4200`, Postgres on `:5432`.
+- Seed concepts: run `db-hydrator/hydrate.sh` from `db-hydrator/` after the backend is up on `http://localhost:8080`; it requires `jq` and `curl`.
+
+## Verified Gotchas
+- Use `npm`, not `pnpm` or a workspace tool. The only JS lockfile is `frontend/package-lock.json`.
+- CI only builds the backend. `.github/workflows/ci.yaml` checks out an external `modulops` repo and runs a backend build script against `backend/Quarky.csproj`; frontend changes are not covered by CI.
+- Frontend API calls are currently hardcoded in feature components (`notes.component.ts`, `concepts.component.ts`) to `http://localhost:8080/api/...`. `src/app/environments.ts` and `src/app/core/api.service.ts` are not the active abstraction yet.
+- Frontend path aliasing is limited: `@models/*` maps to `frontend/src/app/models/*` in `frontend/tsconfig.json`.
+- The frontend styling/tooling stack is PrimeNG + Tailwind CSS v4 (`src/styles.css` imports Tailwind, PostCSS uses `@tailwindcss/postcss`). Preserve that stack when changing UI code.
+- Backend expects PostgreSQL via `ConnectionStrings:Default`; local appsettings point to `127.0.0.1:5432`, while Docker Compose overrides the host to `db`.
+
+## Current Product Direction
+- Treat Quarky as product-first for now. The long-term vision is a customizable host/platform with multiple abstraction levels, but the next step is foundations plus one real product, not a generic plugin framework.
+- `Dependex` is the current primary product direction. It should be modeled as a dynamic prerequisite engine: when a user opens a concept, the app computes what they need to know first instead of reading from a stored roadmap entity.
+- Keep progression modeling flexible. `Concept` plus stage-like progression units is a better mental model than rigid linear levels; dependencies should be able to evolve beyond strict prerequisites later.
+- First release assumptions from planning: cloud-hosted, controlled by the project owner, and content authored by trusted authors only. Future dependency kinds may expand (`required`, `recommended`, `trivia`, etc.), but v1 behavior should stay simple.
+- Other plugin ideas are shaping constraints, not near-term scope: prefer an Obsidian connector before building `Notorious`, and treat `Snoopshot` as a future capture plugin rather than a foundation requirement today.
+
+## Verification Order
+- Frontend-only change: run `npm run build`, then `npm test` if the touched area has specs or component behavior changed.
+- Backend-only change: run `dotnet build Quarky.sln`; if behavior depends on DB/API flow, also run the API against Postgres (`docker compose up` is the repo-provided path).
+- Cross-stack change: prefer verifying with `docker compose up --build` because frontend and hydrator both assume the backend is reachable at `http://localhost:8080`.
