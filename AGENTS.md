@@ -30,6 +30,22 @@
 - First release assumptions from planning: cloud-hosted, controlled by the project owner, and content authored by trusted authors only. Future dependency kinds may expand (`required`, `recommended`, `trivia`, etc.), but v1 behavior should stay simple.
 - Other plugin ideas are shaping constraints, not near-term scope: prefer an Obsidian connector before building `Notorious`, and treat `Snoopshot` as a future capture plugin rather than a foundation requirement today.
 
+## Working With Vault
+- The user keeps persistent planning and rationale notes in `/home/serhat/repos/vault`. For sessions that involve planning, product direction, decisions, or continuity across days, read `/home/serhat/repos/vault/AGENTS.md` first and use the vault alongside this repo.
+- Put multi-session Quarky planning in `02-projects/`, date-specific recall in `01-daily/`, and reusable reference material in `03-knowledge/`, following the vault's own rules.
+- Prefer updating the existing Quarky vault notes before creating more notes: `02-projects/quarky restart.md` for ongoing project state and the relevant `01-daily/YYYY-MM-DD.md` file for date-based history.
+- Useful session opener for the user to paste in future sessions:
+
+```text
+Use `/home/serhat/repos/vault` as my persistent notes vault. Read the repo `AGENTS.md` and `/home/serhat/repos/vault/AGENTS.md` first. Use the repo for code context and the vault for planning, rationale, project continuity, and daily notes.
+```
+
+- Shorter variant:
+
+```text
+Check `/home/serhat/repos/vault` before working. Use it for project notes and daily notes for this repo.
+```
+
 ## Verification Order
 - Frontend-only change: run `npm run build`, then `npm test` if the touched area has specs or component behavior changed.
 - Backend-only change: run `dotnet build Quarky.sln`; if behavior depends on DB/API flow, also run the API against Postgres (`docker compose up` is the repo-provided path).
