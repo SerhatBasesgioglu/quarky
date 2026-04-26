@@ -18,11 +18,13 @@
 ## Verified Gotchas
 - Use `npm`, not `pnpm` or a workspace tool. The only JS lockfile is `frontend/package-lock.json`.
 - CI only builds the backend. `.github/workflows/ci.yaml` checks out an external `modulops` repo and runs a backend build script against `backend/Quarky.csproj`; frontend changes are not covered by CI.
-- Frontend API calls are currently hardcoded in feature components (`notes.component.ts`, `concepts.component.ts`) to `http://localhost:8080/api/...`. `src/app/environments.ts` and `src/app/core/api.service.ts` are not the active abstraction yet.
+- The concept frontend now uses `src/app/features/concepts/concepts-api.service.ts` with `src/app/environments.ts` as the active API abstraction. The notes feature still hardcodes `http://localhost:8080/api/notes` in `notes.component.ts`.
 - Frontend path aliasing is limited: `@models/*` maps to `frontend/src/app/models/*` in `frontend/tsconfig.json`.
 - The frontend styling/tooling stack is PrimeNG + Tailwind CSS v4 (`src/styles.css` imports Tailwind, PostCSS uses `@tailwindcss/postcss`). Preserve that stack when changing UI code.
 - The learner graph uses `cytoscape` + `cytoscape-dagre`; `frontend/angular.json` explicitly allows the CommonJS dagre adapter and has a larger initial bundle budget than the Angular defaults.
 - Backend expects PostgreSQL via `ConnectionStrings:Default`; local appsettings point to `127.0.0.1:5432`, while Docker Compose overrides the host to `db`.
+- Backend concept graph logic still lives directly in `backend/Controllers/ConceptsController.cs`; there is no separate domain/service layer for prerequisite traversal or cycle checks yet.
+- Backend write protection is still a temporary shared `X-Admin-Key` model, and `Program.cs` currently enables permissive CORS with `AllowAnyOrigin`.
 
 ## Current Product Direction
 - Treat Quarky as product-first for now. The long-term vision is a customizable host/platform with multiple abstraction levels, but the next step is foundations plus one real product, not a generic plugin framework.
