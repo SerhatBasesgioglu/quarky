@@ -4,20 +4,71 @@
     "description": "An open-source operating system kernel widely used in servers, desktops, and embedded systems."
   },
   {
+    "name": "Networking Basics",
+    "description": "Core ideas like IP addresses, ports, packets, and how machines talk to each other over networks."
+  },
+  {
+    "name": "HTTP",
+    "description": "The request-response protocol used by browsers, APIs, and most web applications.",
+    "dependencies": ["Networking Basics"]
+  },
+  {
+    "name": "JavaScript",
+    "description": "The language of the web runtime used in browsers and many developer tools."
+  },
+  {
+    "name": "Programming Basics",
+    "description": "Variables, control flow, functions, and the general mindset needed to read and write code."
+  },
+  {
+    "name": "Data Structures",
+    "description": "Common ways of organizing data in memory, such as arrays, maps, sets, and trees.",
+    "dependencies": ["Programming Basics"]
+  },
+  {
+    "name": "Algorithms",
+    "description": "Step-by-step problem-solving techniques for searching, sorting, and transforming data.",
+    "dependencies": ["Data Structures", "Programming Basics"]
+  },
+  {
+    "name": "TypeScript",
+    "description": "A typed superset of JavaScript used to build larger frontend and backend applications.",
+    "dependencies": ["JavaScript", "Programming Basics"]
+  },
+  {
+    "name": "C#",
+    "description": "A general-purpose programming language used heavily in the .NET ecosystem.",
+    "dependencies": ["Programming Basics"]
+  },
+  {
+    "name": ".NET",
+    "description": "The runtime and core platform used to build and run modern C# applications.",
+    "dependencies": ["C#"]
+  },
+  {
     "name": "PostgreSQL",
-    "description": "A powerful open-source relational database system known for reliability and extensibility."
+    "description": "A powerful open-source relational database system known for reliability and extensibility.",
+    "dependencies": ["Linux"]
   },
   {
     "name": "Docker",
-    "description": "A platform to develop, ship, and run applications inside lightweight containers."
+    "description": "A platform to develop, ship, and run applications inside lightweight containers.",
+    "dependencies": ["Linux"]
+  },
+  {
+    "name": "Containers",
+    "description": "The idea of packaging applications and their runtime dependencies into isolated units.",
+    "dependencies": ["Linux", "Docker"]
   },
   {
     "name": "Kubernetes",
-    "description": "An orchestration system for automating deployment, scaling, and management of containerized applications."
+    "description": "An orchestration system for automating deployment, scaling, and management of containerized applications.",
+    "dependencies": ["Containers", "Docker", "DNS", "Load Balancer", "Linux"]
   },
   {
     "name": "Nginx",
-    "description": "A high-performance web server and reverse proxy used for load balancing and caching."
+    "description": "A high-performance web server and reverse proxy used for load balancing and caching.",
+    "dependencies": ["HTTP", "Linux", "TLS"]
   },
   {
     "name": "Git",
@@ -25,63 +76,128 @@
   },
   {
     "name": "Angular",
-    "description": "A TypeScript-based web application framework maintained by Google."
+    "description": "A TypeScript-based web application framework maintained by Google.",
+    "dependencies": ["HTTP", "JavaScript", "TypeScript"]
+  },
+  {
+    "name": "State Management",
+    "description": "Patterns for keeping UI state predictable across screens, forms, and asynchronous updates.",
+    "dependencies": ["Angular", "TypeScript"]
+  },
+  {
+    "name": "UI Components",
+    "description": "Reusable interface building blocks such as forms, lists, dialogs, and navigation.",
+    "dependencies": ["Angular", "TypeScript"]
+  },
+  {
+    "name": "Frontend Architecture",
+    "description": "How a frontend is structured into features, routing, state, APIs, and shared UI patterns.",
+    "dependencies": ["Angular", "State Management", "UI Components"]
   },
   {
     "name": "ASP.NET Core",
-    "description": "A cross-platform framework for building modern cloud-based web applications with .NET."
+    "description": "A cross-platform framework for building modern cloud-based web applications with .NET.",
+    "dependencies": [".NET", "HTTP", "Linux"]
+  },
+  {
+    "name": "Entity Framework Core",
+    "description": "The primary ORM used in .NET applications to map domain models to relational databases.",
+    "dependencies": [".NET", "C#", "PostgreSQL"]
+  },
+  {
+    "name": "Authentication",
+    "description": "The mechanisms used to identify users and decide who is making a request.",
+    "dependencies": ["HTTP", "ASP.NET Core", "TLS"]
+  },
+  {
+    "name": "Authorization",
+    "description": "The rules that determine what an authenticated user is allowed to do.",
+    "dependencies": ["Authentication", "ASP.NET Core"]
+  },
+  {
+    "name": "Background Jobs",
+    "description": "Work that runs outside the request-response path, such as syncs, emails, and periodic processing.",
+    "dependencies": ["ASP.NET Core", ".NET"]
   },
   {
     "name": "Redis",
-    "description": "An in-memory key-value store often used for caching and real-time analytics."
+    "description": "An in-memory key-value store often used for caching and real-time analytics.",
+    "dependencies": ["Linux"]
+  },
+  {
+    "name": "Caching",
+    "description": "Reducing repeated work by storing and reusing computed or fetched results.",
+    "dependencies": ["HTTP", "Redis"]
   },
   {
     "name": "ElasticSearch",
-    "description": "A distributed search and analytics engine commonly used for log and text analysis."
+    "description": "A distributed search and analytics engine commonly used for log and text analysis.",
+    "dependencies": ["Linux"]
   },
   {
     "name": "Prometheus",
-    "description": "An open-source monitoring and alerting toolkit optimized for time-series data."
+    "description": "An open-source monitoring and alerting toolkit optimized for time-series data.",
+    "dependencies": ["HTTP", "Linux"]
   },
   {
     "name": "Grafana",
-    "description": "An observability platform for visualizing metrics, logs, and traces."
+    "description": "An observability platform for visualizing metrics, logs, and traces.",
+    "dependencies": ["Prometheus"]
+  },
+  {
+    "name": "Distributed Tracing",
+    "description": "Following a single request across multiple services to understand latency and failures.",
+    "dependencies": ["HTTP", "Microservices"]
   },
   {
     "name": "Terraform",
-    "description": "An infrastructure as code tool for provisioning and managing cloud resources declaratively."
+    "description": "An infrastructure as code tool for provisioning and managing cloud resources declaratively.",
+    "dependencies": ["Cloud Infrastructure"]
   },
   {
     "name": "Ansible",
-    "description": "An automation tool for configuration management, application deployment, and orchestration."
+    "description": "An automation tool for configuration management, application deployment, and orchestration.",
+    "dependencies": ["Linux"]
   },
   {
     "name": "OpenWrt",
-    "description": "A Linux-based open-source firmware for embedded devices, especially routers."
+    "description": "A Linux-based open-source firmware for embedded devices, especially routers.",
+    "dependencies": ["Linux", "Networking Basics"]
   },
   {
     "name": "Debian",
-    "description": "A stable and community-driven Linux distribution that serves as the base for many others."
+    "description": "A stable and community-driven Linux distribution that serves as the base for many others.",
+    "dependencies": ["Linux"]
   },
   {
     "name": "Ubuntu",
-    "description": "A Linux distribution based on Debian, popular for desktops, servers, and cloud deployments."
+    "description": "A Linux distribution based on Debian, popular for desktops, servers, and cloud deployments.",
+    "dependencies": ["Debian", "Linux"]
   },
   {
     "name": "CentOS Stream",
-    "description": "A Linux distribution that sits between Fedora and Red Hat Enterprise Linux, serving as a rolling preview."
+    "description": "A Linux distribution that sits between Fedora and Red Hat Enterprise Linux, serving as a rolling preview.",
+    "dependencies": ["Linux"]
   },
   {
     "name": "Podman",
-    "description": "A daemonless container engine that is compatible with Docker CLI."
+    "description": "A daemonless container engine that is compatible with Docker CLI.",
+    "dependencies": ["Containers", "Linux"]
+  },
+  {
+    "name": "Container Registry",
+    "description": "A service for storing and distributing container images between build and runtime environments.",
+    "dependencies": ["Containers", "CI/CD"]
   },
   {
     "name": "Vault",
-    "description": "A tool for securely storing and controlling access to secrets and sensitive data."
+    "description": "A tool for securely storing and controlling access to secrets and sensitive data.",
+    "dependencies": ["Linux", "TLS"]
   },
   {
     "name": "CI/CD",
-    "description": "A set of practices for continuous integration and continuous delivery of software."
+    "description": "A set of practices for continuous integration and continuous delivery of software.",
+    "dependencies": ["Git"]
   },
   {
     "name": "Agile",
@@ -97,7 +213,18 @@
   },
   {
     "name": "Microservices",
-    "description": "An architectural style where applications are composed of loosely coupled services."
+    "description": "An architectural style where applications are composed of loosely coupled services.",
+    "dependencies": ["HTTP", "CI/CD", "Docker"]
+  },
+  {
+    "name": "Message Queue",
+    "description": "A backbone for asynchronous communication between services and background workers.",
+    "dependencies": ["Networking Basics", "Microservices"]
+  },
+  {
+    "name": "Event-Driven Systems",
+    "description": "Systems that react to emitted events instead of relying only on direct synchronous calls.",
+    "dependencies": ["Message Queue", "Microservices", "Background Jobs"]
   },
   {
     "name": "Monolith",
@@ -105,18 +232,102 @@
   },
   {
     "name": "Load Balancer",
-    "description": "A system that distributes network or application traffic across multiple servers."
+    "description": "A system that distributes network or application traffic across multiple servers.",
+    "dependencies": ["HTTP", "Networking Basics"]
   },
   {
     "name": "Firewall",
-    "description": "A network security system that monitors and controls incoming and outgoing traffic."
+    "description": "A network security system that monitors and controls incoming and outgoing traffic.",
+    "dependencies": ["Networking Basics"]
   },
   {
     "name": "DNS",
-    "description": "The Domain Name System, which resolves human-readable names into IP addresses."
+    "description": "The Domain Name System, which resolves human-readable names into IP addresses.",
+    "dependencies": ["Networking Basics"]
   },
   {
     "name": "TLS",
-    "description": "Transport Layer Security, a cryptographic protocol providing secure communication over a network."
+    "description": "Transport Layer Security, a cryptographic protocol providing secure communication over a network.",
+    "dependencies": ["HTTP", "Networking Basics"]
+  },
+  {
+    "name": "REST API",
+    "description": "A style of HTTP API design centered around resources, verbs, and stateless communication.",
+    "dependencies": ["HTTP", "ASP.NET Core"]
+  },
+  {
+    "name": "API Design",
+    "description": "Designing APIs that are predictable, evolvable, and pleasant for clients to consume.",
+    "dependencies": ["HTTP", "REST API", "Authorization"]
+  },
+  {
+    "name": "Cloud Infrastructure",
+    "description": "Core hosted compute, networking, and managed services used to run modern applications.",
+    "dependencies": ["DNS", "Firewall", "Linux", "Networking Basics"]
+  },
+  {
+    "name": "Observability",
+    "description": "The overall practice of understanding system health through metrics, logs, and traces.",
+    "dependencies": ["Distributed Tracing", "ElasticSearch", "Grafana", "Prometheus"]
+  },
+  {
+    "name": "Secure Web App",
+    "description": "A web application that protects sessions, data, and operations through layered security basics.",
+    "dependencies": ["Authentication", "Authorization", "Full-stack Web App", "TLS", "Vault"]
+  },
+  {
+    "name": "Full-stack Web App",
+    "description": "A deployed product that combines a frontend, backend, data storage, and delivery infrastructure.",
+    "dependencies": [
+      "Angular",
+      "ASP.NET Core",
+      "API Design",
+      "CI/CD",
+      "Docker",
+      "Entity Framework Core",
+      "Frontend Architecture",
+      "Nginx",
+      "PostgreSQL",
+      "REST API",
+      "TLS"
+    ]
+  },
+  {
+    "name": "Scalable Web Platform",
+    "description": "A product stack that can handle growth using caching, queues, deployment automation, and runtime visibility.",
+    "dependencies": [
+      "Caching",
+      "Container Registry",
+      "Event-Driven Systems",
+      "Full-stack Web App",
+      "Kubernetes",
+      "Load Balancer",
+      "Observability"
+    ]
+  },
+  {
+    "name": "Platform Operations",
+    "description": "The practical work of shipping, observing, and maintaining applications in real environments.",
+    "dependencies": [
+      "Ansible",
+      "Cloud Infrastructure",
+      "Kubernetes",
+      "Observability",
+      "Scalable Web Platform",
+      "Terraform",
+      "Vault"
+    ]
+  },
+  {
+    "name": "Developer Platform",
+    "description": "An internal platform that standardizes build, delivery, security, and runtime patterns for teams.",
+    "dependencies": [
+      "CI/CD",
+      "Container Registry",
+      "Kubernetes",
+      "Platform Operations",
+      "Scalable Web Platform",
+      "Vault"
+    ]
   }
 ]
