@@ -1,7 +1,7 @@
-<div class="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_24rem]">
+<div class="flex h-full min-h-0 flex-col xl:grid xl:grid-cols-[minmax(0,1.45fr)_24rem] xl:gap-6">
   <section
     #graphWorkspace
-    class="graph-workspace rounded-[2rem] border border-cyan-500/20 bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.12),_transparent_28%),radial-gradient(circle_at_top_right,_rgba(168,85,247,0.14),_transparent_30%),linear-gradient(180deg,_rgba(15,23,42,0.96),_rgba(2,6,23,0.98))] p-5 text-slate-100 shadow-[0_24px_80px_rgba(2,6,23,0.45)] lg:p-6">
+    class="graph-workspace flex min-h-0 flex-1 flex-col rounded-[2rem] border border-cyan-500/20 bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.12),_transparent_28%),radial-gradient(circle_at_top_right,_rgba(168,85,247,0.14),_transparent_30%),linear-gradient(180deg,_rgba(15,23,42,0.96),_rgba(2,6,23,0.98))] p-5 text-slate-100 shadow-[0_24px_80px_rgba(2,6,23,0.45)] lg:p-6">
     <div class="mb-5 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
       <div>
         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">Graph view</p>
@@ -115,18 +115,20 @@
       </div>
     </div>
 
-    <app-concept-graph
-      [concepts]="concepts"
-      [selectedConceptId]="selectedConceptId"
-      [progressById]="progressById"
-      [viewMode]="graphViewMode"
-      [unrelatedVisibilityMode]="unrelatedVisibilityMode"
-      (conceptSelected)="openConcept($event)"
-      (focusCleared)="clearFocusedConcept()" />
+    <div class="min-h-0 flex-1">
+      <app-concept-graph
+        [concepts]="concepts"
+        [selectedConceptId]="selectedConceptId"
+        [progressById]="progressById"
+        [viewMode]="graphViewMode"
+        [unrelatedVisibilityMode]="unrelatedVisibilityMode"
+        (conceptSelected)="openConcept($event)"
+        (focusCleared)="clearFocusedConcept()" />
+    </div>
   </section>
 
-  <aside class="space-y-6">
-    <section class="rounded-[1.75rem] border border-fuchsia-200/60 bg-white/90 p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] backdrop-blur-sm">
+  <aside class="mt-6 min-h-0 xl:mt-0">
+    <section class="flex h-full min-h-0 flex-col rounded-[1.75rem] border border-fuchsia-200/60 bg-white/90 p-5 shadow-[0_20px_60px_rgba(15,23,42,0.08)] backdrop-blur-sm">
       <div class="mb-5">
         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-fuchsia-600">Learner view</p>
         <h2 class="mt-2 text-2xl font-semibold text-slate-950">
@@ -138,7 +140,7 @@
       </div>
 
       @if (selectedConcept) {
-        <div class="space-y-4">
+        <div class="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
           <div class="rounded-2xl border border-fuchsia-100 bg-gradient-to-br from-fuchsia-50 via-white to-cyan-50 p-4">
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -178,80 +180,79 @@
             </p>
           }
 
-          <div class="rounded-2xl border border-slate-200/80 bg-white p-4">
-            <div class="flex items-center justify-between gap-4">
+          <div class="rounded-2xl border border-cyan-400/20 bg-[linear-gradient(180deg,_rgba(15,23,42,0.98),_rgba(3,7,18,1))] p-4 text-slate-50 shadow-[0_20px_60px_rgba(2,6,23,0.2)]">
+            <div class="flex items-start justify-between gap-4">
               <div>
-                <h3 class="text-lg font-semibold text-slate-900">Readiness</h3>
-                <p class="text-sm text-slate-500">You can only complete this concept after every prerequisite is done.</p>
+                <p class="text-xs uppercase tracking-[0.2em] text-violet-300">Learning path</p>
+                <h3 class="mt-2 text-xl font-semibold text-white">
+                  {{ prerequisites?.name || selectedConcept.name }}
+                </h3>
+                <p class="mt-2 text-sm leading-6 text-slate-300">
+                  {{ prerequisites?.description || selectedConcept.description }}
+                </p>
               </div>
-              <span class="text-sm font-medium text-slate-600">
-                {{ getCompletedPrerequisiteCount() }}/{{ prerequisites?.orderedPrerequisites?.length || 0 }} done
+              <span class="text-xs text-slate-400">
+                {{ prerequisites?.orderedPrerequisites?.length || 0 }} step{{ (prerequisites?.orderedPrerequisites?.length || 0) === 1 ? '' : 's' }}
               </span>
             </div>
 
-            <div class="mt-4 rounded-xl bg-slate-100 px-3 py-3 text-sm text-slate-700">
-              @if (canCompleteSelectedConcept()) {
-                This concept is ready to complete.
+            <div class="mt-4 rounded-xl bg-white/5 px-3 py-3 text-sm text-slate-200">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <div class="font-semibold text-white">Readiness</div>
+                  <p class="mt-1 text-sm text-slate-300">You can only complete this concept after every prerequisite is done.</p>
+                </div>
+                <span class="text-sm font-medium text-slate-200">
+                  {{ getCompletedPrerequisiteCount() }}/{{ prerequisites?.orderedPrerequisites?.length || 0 }} done
+                </span>
+              </div>
+
+              <div class="mt-3 rounded-xl bg-white/10 px-3 py-3 text-sm text-slate-100">
+                @if (canCompleteSelectedConcept()) {
+                  This concept is ready to complete.
+                } @else {
+                  {{ getRemainingPrerequisiteCount() }} prerequisite{{ getRemainingPrerequisiteCount() === 1 ? '' : 's' }} still need to be completed.
+                }
+              </div>
+            </div>
+
+            <div class="mt-4 space-y-3">
+              @if (prerequisites) {
+                @for (dependency of prerequisites.orderedPrerequisites; track dependency.id; let index = $index) {
+                  <button
+                    type="button"
+                    class="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-left transition hover:border-violet-400/40 hover:bg-white/10"
+                    (click)="openConcept(dependency.id)">
+                    <div class="flex items-start justify-between gap-3">
+                      <div>
+                        <div class="text-xs uppercase tracking-[0.18em] text-violet-300">Step {{ index + 1 }}</div>
+                        <div class="mt-1 font-medium text-white">{{ dependency.name }}</div>
+                      </div>
+
+                      <span class="rounded-full px-2 py-1 text-xs font-semibold" [ngClass]="getStatusClasses(getConceptStatus(dependency.id))">
+                        {{ getStatusLabel(getConceptStatus(dependency.id)) }}
+                      </span>
+                    </div>
+                  </button>
+                }
+
+                @if (!prerequisites.orderedPrerequisites.length) {
+                  <p class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-slate-300">
+                    This concept is ready immediately. No prerequisites are required.
+                  </p>
+                }
               } @else {
-                {{ getRemainingPrerequisiteCount() }} prerequisite{{ getRemainingPrerequisiteCount() === 1 ? '' : 's' }} still need to be completed.
+                <p class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-slate-300">
+                  Select a concept in the graph to inspect its computed path.
+                </p>
               }
             </div>
           </div>
         </div>
       } @else {
         <div class="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">
-          Select a concept in the graph to unlock progress controls and prerequisite details.
+          Select a concept in the graph to unlock progress controls and path details.
         </div>
-      }
-    </section>
-
-    <section class="rounded-[1.75rem] border border-cyan-400/20 bg-[linear-gradient(180deg,_rgba(15,23,42,0.98),_rgba(3,7,18,1))] p-5 text-slate-50 shadow-[0_20px_60px_rgba(2,6,23,0.35)]">
-      <div class="mb-3 flex items-center justify-between">
-        <div>
-          <p class="text-xs uppercase tracking-[0.2em] text-violet-300">Prerequisite path</p>
-          <h3 class="mt-2 text-xl font-semibold text-white">
-            {{ prerequisites?.name || 'Select a concept' }}
-          </h3>
-        </div>
-        <span class="text-xs text-slate-400">
-          {{ prerequisites?.orderedPrerequisites?.length || 0 }} step{{ (prerequisites?.orderedPrerequisites?.length || 0) === 1 ? '' : 's' }}
-        </span>
-      </div>
-
-      <p class="mb-4 text-sm leading-6 text-slate-300">
-        {{ prerequisites?.description || 'The app computes the learning order dynamically from the dependency graph.' }}
-      </p>
-
-      @if (prerequisites) {
-        <div class="space-y-3">
-          @for (dependency of prerequisites.orderedPrerequisites; track dependency.id; let index = $index) {
-            <button
-              type="button"
-              class="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-left transition hover:border-violet-400/40 hover:bg-white/10"
-              (click)="openConcept(dependency.id)">
-              <div class="flex items-start justify-between gap-3">
-                <div>
-                  <div class="text-xs uppercase tracking-[0.18em] text-violet-300">Step {{ index + 1 }}</div>
-                  <div class="mt-1 font-medium text-white">{{ dependency.name }}</div>
-                </div>
-
-                <span class="rounded-full px-2 py-1 text-xs font-semibold" [ngClass]="getStatusClasses(getConceptStatus(dependency.id))">
-                  {{ getStatusLabel(getConceptStatus(dependency.id)) }}
-                </span>
-              </div>
-            </button>
-          }
-
-          @if (!prerequisites.orderedPrerequisites.length) {
-            <p class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-slate-300">
-              This concept is ready immediately. No prerequisites are required.
-            </p>
-          }
-        </div>
-      } @else {
-        <p class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-slate-300">
-          Select a concept in the graph to inspect its computed path.
-        </p>
       }
     </section>
   </aside>
