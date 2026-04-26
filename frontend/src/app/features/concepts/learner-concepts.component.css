@@ -4,6 +4,12 @@
   min-height: 0;
 }
 
+:host ::ng-deep .p-button.p-button-sm {
+  font-size: 0.82rem;
+  padding-block: 0.55rem;
+  padding-inline: 0.8rem;
+}
+
 .graph-workspace {
   position: relative;
 }

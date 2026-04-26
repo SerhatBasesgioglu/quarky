@@ -17,3 +17,8 @@
   background-color: rgb(15 23 42);
   color: white;
 }
+
+.app-nav-link-compact {
+  font-size: 0.8rem;
+  padding: 0.45rem 0.7rem;
+}

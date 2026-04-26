@@ -159,16 +159,19 @@
               <p-button
                 (onClick)="markSelectedConcept('in_progress')"
                 label="Mark in progress"
+                size="small"
                 severity="contrast"
                 [outlined]="getSelectedConceptStatus() !== 'in_progress'" />
               <p-button
                 (onClick)="markSelectedConcept('done')"
                 label="Mark done"
+                size="small"
                 severity="success"
                 [disabled]="!canCompleteSelectedConcept() && getSelectedConceptStatus() !== 'done'" />
               <p-button
                 (onClick)="resetSelectedConcept()"
                 label="Reset"
+                size="small"
                 severity="secondary"
                 [outlined]="true" />
             </div>
