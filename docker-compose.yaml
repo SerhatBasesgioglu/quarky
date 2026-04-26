@@ -1,6 +1,9 @@
 services:
   api:
     image: quarky-api:latest
+    profiles:
+      - all
+      - app
     build:
       context: backend
       dockerfile: Dockerfile
@@ -13,6 +16,9 @@ services:
     restart: unless-stopped
   ui:
     image: quarky-ui:latest
+    profiles:
+      - all
+      - ui
     build:
       context: frontend
       dockerfile: Dockerfile
@@ -21,6 +27,9 @@ services:
     restart: unless-stopped
   db:
     image: postgres:15
+    profiles:
+      - all
+      - db
     environment:
       POSTGRES_USER: user
       POSTGRES_PASSWORD: pass

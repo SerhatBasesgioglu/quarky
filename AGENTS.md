@@ -3,7 +3,7 @@
 ## Repo Shape
 - No root package/task runner. Work from the subproject directory you are changing: `frontend/` for Angular, `backend/` for ASP.NET Core, `db-hydrator/` for seed scripts.
 - `frontend/` is an Angular 19 standalone-component app, not an NgModule-based app. Entry wiring is `src/main.ts` -> `src/app/app.config.ts` -> `src/app/app.routes.ts`.
-- `backend/` is a single .NET 8 Web API project (`Quarky.csproj`) with EF Core + Npgsql. Controllers live in `backend/Controllers/`; migrations are checked in under `backend/Migrations/`.
+- `backend/` is a single .NET 10 Web API project (`Quarky.csproj`) with EF Core + Npgsql. Controllers live in `backend/Controllers/`; migrations are checked in under `backend/Migrations/`.
 
 ## Commands
 - Frontend install: `npm ci` in `frontend/`.
@@ -12,7 +12,7 @@
 - Frontend tests: `npm test` in `frontend/` (Karma/Jasmine).
 - Backend run: `dotnet run` in `backend/`. Launch settings bind HTTP to `http://localhost:8080` and open Swagger in development.
 - Backend build: `dotnet build Quarky.sln` in `backend/`.
-- Full local stack: `docker compose up --build` from repo root starts API on `:8080`, UI on `:4200`, Postgres on `:5432`.
+- Full local stack: `docker compose --profile all up --build` from repo root starts API on `:8080`, UI on `:4200`, Postgres on `:5432`. Use `--profile app`, `--profile ui`, or `--profile db` to start individual services.
 - Seed concepts: run `db-hydrator/hydrate.sh` from `db-hydrator/` after the backend is up on `http://localhost:8080`; it requires `jq` and `curl`.
 
 ## Verified Gotchas
@@ -48,5 +48,5 @@ Check `/home/serhat/repos/vault` before working. Use it for project notes and da
 
 ## Verification Order
 - Frontend-only change: run `npm run build`, then `npm test` if the touched area has specs or component behavior changed.
-- Backend-only change: run `dotnet build Quarky.sln`; if behavior depends on DB/API flow, also run the API against Postgres (`docker compose up` is the repo-provided path).
-- Cross-stack change: prefer verifying with `docker compose up --build` because frontend and hydrator both assume the backend is reachable at `http://localhost:8080`.
+- Backend-only change: run `dotnet build Quarky.sln`; if behavior depends on DB/API flow, also run the API against Postgres (`docker compose --profile all up` is the repo-provided path, or `docker compose --profile db up` for Postgres only).
+- Cross-stack change: prefer verifying with `docker compose --profile all up --build` because frontend and hydrator both assume the backend is reachable at `http://localhost:8080`.
