@@ -6,27 +6,28 @@ Quarky is currently a product-first codebase centered on a minimal `Dependex` sl
 
 - `frontend/` is an Angular 21 standalone app.
 - `backend/` is a .NET 10 Web API with EF Core and PostgreSQL.
-- `db-hydrator/` seeds both a curated dependency graph and a generated 200-concept load dataset.
+- `db-hydrator/` seeds 10 DevOps concepts with 10 stages each (100 total stages).
 
 The main app surfaces today are:
 
-- `/learn`: anonymous learner experience with a graph-first prerequisite explorer
-- `/admin/concepts`: trusted-author concept and dependency editing
+- `/learn`: anonymous learner experience with a graph-first stage prerequisite explorer
+- `/admin/concepts`: trusted-author concept and stage dependency editing
 - `/notes`: a separate notes CRUD screen that still exists but is no longer the primary product surface
 
 ## Product direction
 
 - Quarky is being treated as foundations plus one real product, not framework-first.
 - `Dependex` is the current primary product direction.
-- Prerequisite paths are computed dynamically from the concept graph instead of being stored as roadmap entities.
-- The current implementation still models only concept-to-concept required dependencies.
+- Prerequisite paths are computed dynamically from the stage dependency graph.
+- Stages are the atomic unit of dependency; concepts are visual containers for grouping stages.
 
 ## Architecture snapshot
 
 - The learner experience is the strongest implemented flow today.
-- The frontend concept domain uses `ConceptsApiService` plus `environment.apiUrl`.
-- The notes feature still hardcodes its backend URL and is less integrated than the concept flow.
-- Backend prerequisite traversal, cycle prevention, and admin-key checks still live directly in `ConceptsController`.
+- The learner graph shows stages (not concepts) with parent concept containers for grouping.
+- Dependencies attach to stages, enabling per-stage progress tracking.
+- Frontend uses `ConceptsApiService.getStageGraph()` to fetch stages via `/api/stages/graph`.
+- Backend `StageGraphService` handles prerequisite traversal and cycle prevention.
 - Admin writes are protected by a shared `X-Admin-Key`; there is no full authentication/authorization system yet.
 
 ## Commands
@@ -55,11 +56,11 @@ Full stack from repo root:
 docker compose --profile all up --build
 ```
 
-Seed data after the backend is up:
+Reset and seed data after the backend is up:
 
 ```bash
-cd db-hydrator
-./hydrate.sh
+curl -X POST http://localhost:8080/api/concepts/reset -H "X-Admin-Key: dev-admin-key"
+cd db-hydrator && ./hydrate.sh
 ```
 
 ## Notes
