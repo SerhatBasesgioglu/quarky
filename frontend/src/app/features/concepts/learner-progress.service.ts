@@ -1,29 +1,29 @@
 import { Injectable } from '@angular/core';
 
-export type LearnerConceptStatus = 'not_started' | 'in_progress' | 'done';
+export type LearnerProgressStatus = 'not_started' | 'in_progress' | 'done';
 
-type ProgressStore = Record<string, LearnerConceptStatus>;
+type ProgressStore = Record<string, LearnerProgressStatus>;
 
-const learnerProgressStorageKey = 'quarky-learner-progress';
+const learnerProgressStorageKey = 'quarky-learner-stage-progress';
 
 @Injectable({
   providedIn: 'root',
 })
 export class LearnerProgressService {
-  getStatus(conceptId: number): LearnerConceptStatus {
+  getStageStatus(stageId: number): LearnerProgressStatus {
     const progress = this.readProgress();
-    return progress[String(conceptId)] ?? 'not_started';
+    return progress[String(stageId)] ?? 'not_started';
   }
 
-  setStatus(conceptId: number, status: LearnerConceptStatus) {
+  setStageStatus(stageId: number, status: LearnerProgressStatus) {
     const progress = this.readProgress();
-    progress[String(conceptId)] = status;
+    progress[String(stageId)] = status;
     localStorage.setItem(learnerProgressStorageKey, JSON.stringify(progress));
   }
 
-  clearStatus(conceptId: number) {
+  clearStageStatus(stageId: number) {
     const progress = this.readProgress();
-    delete progress[String(conceptId)];
+    delete progress[String(stageId)];
     localStorage.setItem(learnerProgressStorageKey, JSON.stringify(progress));
   }
 

@@ -2,7 +2,13 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments';
-import { Concept, ConceptPrerequisites, ConceptWriteModel } from '@models/concept.model';
+import {
+  Concept,
+  ConceptPrerequisites,
+  ConceptWriteModel,
+  StagePrerequisites,
+  StageWriteModel,
+} from '@models/concept.model';
 
 @Injectable({
   providedIn: 'root',
@@ -17,6 +23,10 @@ export class ConceptsApiService {
 
   getPrerequisites(conceptId: number): Observable<ConceptPrerequisites> {
     return this.http.get<ConceptPrerequisites>(`${this.apiUrl}/${conceptId}/prerequisites`);
+  }
+
+  getStagePrerequisites(stageId: number): Observable<StagePrerequisites> {
+    return this.http.get<StagePrerequisites>(`${environment.apiUrl}/api/stages/${stageId}/prerequisites`);
   }
 
   createConcept(payload: ConceptWriteModel, adminKey: string): Observable<Concept> {
@@ -37,14 +47,32 @@ export class ConceptsApiService {
     });
   }
 
-  addDependency(conceptId: number, dependencyId: number, adminKey: string): Observable<Concept> {
-    return this.http.post<Concept>(`${this.apiUrl}/${conceptId}/dependencies/${dependencyId}`, {}, {
+  createStage(conceptId: number, payload: StageWriteModel, adminKey: string): Observable<Concept> {
+    return this.http.post<Concept>(`${this.apiUrl}/${conceptId}/stages`, payload, {
       headers: this.createAdminHeaders(adminKey),
     });
   }
 
-  removeDependency(conceptId: number, dependencyId: number, adminKey: string): Observable<Concept> {
-    return this.http.delete<Concept>(`${this.apiUrl}/${conceptId}/dependencies/${dependencyId}`, {
+  updateStage(stageId: number, payload: StageWriteModel, adminKey: string): Observable<Concept> {
+    return this.http.put<Concept>(`${environment.apiUrl}/api/stages/${stageId}`, payload, {
+      headers: this.createAdminHeaders(adminKey),
+    });
+  }
+
+  deleteStage(stageId: number, adminKey: string): Observable<Concept> {
+    return this.http.delete<Concept>(`${environment.apiUrl}/api/stages/${stageId}`, {
+      headers: this.createAdminHeaders(adminKey),
+    });
+  }
+
+  addStageDependency(stageId: number, dependencyStageId: number, adminKey: string): Observable<Concept> {
+    return this.http.post<Concept>(`${environment.apiUrl}/api/stages/${stageId}/dependencies/${dependencyStageId}`, {}, {
+      headers: this.createAdminHeaders(adminKey),
+    });
+  }
+
+  removeStageDependency(stageId: number, dependencyStageId: number, adminKey: string): Observable<Concept> {
+    return this.http.delete<Concept>(`${environment.apiUrl}/api/stages/${stageId}/dependencies/${dependencyStageId}`, {
       headers: this.createAdminHeaders(adminKey),
     });
   }

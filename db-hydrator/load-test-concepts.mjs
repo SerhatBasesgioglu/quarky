@@ -155,10 +155,28 @@ const concepts = [];
 
 for (const track of tracks) {
   for (let step = 1; step <= 20; step += 1) {
+    const conceptName = `${track.prefix} ${String(step).padStart(2, '0')}`;
+    const dependencyConcepts = buildDependencies(track, step);
     concepts.push({
-      name: `${track.prefix} ${String(step).padStart(2, '0')}`,
+      name: conceptName,
       description: `${track.prefix} concept ${step} expands the synthetic graph for load testing with a deeper progression branch.`,
-      dependencies: buildDependencies(track, step),
+      stages: [
+        {
+          name: 'Foundations',
+          description: `Foundational stage for ${conceptName}.`,
+          dependencies: dependencyConcepts.slice(0, 2),
+        },
+        {
+          name: 'Practice',
+          description: `Practice stage for ${conceptName}.`,
+          dependencies: [`${conceptName}::Foundations`, ...dependencyConcepts.slice(0, 1)],
+        },
+        {
+          name: 'Integration',
+          description: `Integration stage for ${conceptName}.`,
+          dependencies: [`${conceptName}::Practice`, ...dependencyConcepts],
+        },
+      ],
     });
   }
 }

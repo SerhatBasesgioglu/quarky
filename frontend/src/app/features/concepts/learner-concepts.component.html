@@ -4,10 +4,10 @@
     class="graph-workspace flex min-h-0 flex-1 flex-col rounded-[2rem] border border-cyan-500/20 bg-[radial-gradient(circle_at_top_left,_rgba(34,211,238,0.12),_transparent_28%),radial-gradient(circle_at_top_right,_rgba(168,85,247,0.14),_transparent_30%),linear-gradient(180deg,_rgba(15,23,42,0.96),_rgba(2,6,23,0.98))] p-5 text-slate-100 shadow-[0_24px_80px_rgba(2,6,23,0.45)] lg:p-6">
     <div class="mb-5 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
       <div>
-        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">Graph view</p>
-        <h1 class="mt-2 text-3xl font-semibold text-white">Dependex concept map</h1>
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-cyan-300">Concept graph</p>
+        <h1 class="mt-2 text-3xl font-semibold text-white">Atomic learning map</h1>
         <p class="mt-2 max-w-3xl text-sm text-slate-300">
-          Use the graph as the primary map. Pan, zoom, and pick any node to inspect its prerequisite branch and update your progress.
+          Concepts remain the big map. Stages inside each concept now carry the real prerequisite edges.
         </p>
       </div>
 
@@ -103,14 +103,14 @@
         <div class="rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300">
           <div>{{ concepts.length }} concepts</div>
           <div>
-            {{ graphViewMode === 'direct' ? 'Focused on direct connections' : (graphViewMode === 'journey' ? 'Focused on the selected journey' : (selectedConcept ? 'Selected node highlighted' : 'Select a node to inspect it')) }}
+            {{ graphViewMode === 'direct' ? 'Focused on direct concept links' : (graphViewMode === 'journey' ? 'Focused on the selected journey' : (selectedConcept ? 'Selected concept highlighted' : 'Select a concept to inspect it')) }}
           </div>
         </div>
 
         <div class="rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300">
-          <div class="text-emerald-300">Green: done</div>
-          <div class="text-amber-300">Amber: in progress</div>
-          <div class="text-slate-400">Slate: not started</div>
+          <div class="text-emerald-300">Green: concept done</div>
+          <div class="text-amber-300">Amber: concept in progress</div>
+          <div class="text-slate-400">Slate: untouched</div>
         </div>
       </div>
     </div>
@@ -135,126 +135,178 @@
           {{ selectedConcept?.name || 'Select a concept' }}
         </h2>
         <p class="mt-2 text-sm text-slate-500">
-          {{ selectedConcept?.description || 'Pick a node in the graph to see the concept details and track progress.' }}
+          {{ selectedConcept?.description || 'Pick a concept node in the graph to see its atomic stages and progress path.' }}
         </p>
       </div>
 
       @if (selectedConcept) {
         <div class="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
-          <div class="rounded-2xl border border-fuchsia-100 bg-gradient-to-br from-fuchsia-50 via-white to-cyan-50 p-4">
-            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <div class="text-sm font-medium text-slate-700">Your status</div>
-                <div class="mt-1 text-lg font-semibold text-slate-950">
-                  {{ getStatusLabel(getSelectedConceptStatus()) }}
-                </div>
-              </div>
-
-              <span class="rounded-full px-3 py-1 text-sm font-semibold" [ngClass]="getStatusClasses(getSelectedConceptStatus())">
-                {{ getStatusLabel(getSelectedConceptStatus()) }}
-              </span>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="rounded-2xl border border-emerald-100 bg-emerald-50 px-3 py-3">
+              <div class="text-xs uppercase tracking-[0.14em] text-emerald-700">Ready now</div>
+              <div class="mt-1 text-2xl font-semibold text-emerald-900">{{ getReadyStages().length }}</div>
             </div>
-
-            <div class="mt-4 flex flex-wrap gap-3">
-              <p-button
-                (onClick)="markSelectedConcept('in_progress')"
-                label="Mark in progress"
-                size="small"
-                severity="contrast"
-                [outlined]="getSelectedConceptStatus() !== 'in_progress'" />
-              <p-button
-                (onClick)="markSelectedConcept('done')"
-                label="Mark done"
-                size="small"
-                severity="success"
-                [disabled]="!canCompleteSelectedConcept() && getSelectedConceptStatus() !== 'done'" />
-              <p-button
-                (onClick)="resetSelectedConcept()"
-                label="Reset"
-                size="small"
-                severity="secondary"
-                [outlined]="true" />
+            <div class="rounded-2xl border border-amber-100 bg-amber-50 px-3 py-3">
+              <div class="text-xs uppercase tracking-[0.14em] text-amber-700">Blocked</div>
+              <div class="mt-1 text-2xl font-semibold text-amber-900">{{ getBlockedStages().length }}</div>
+            </div>
+            <div class="rounded-2xl border border-slate-200 bg-slate-100 px-3 py-3">
+              <div class="text-xs uppercase tracking-[0.14em] text-slate-600">Done</div>
+              <div class="mt-1 text-2xl font-semibold text-slate-900">{{ getDoneStages().length }}</div>
             </div>
           </div>
 
-          @if (errorMessage) {
-            <p class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {{ errorMessage }}
-            </p>
-          }
-
-          <div class="rounded-2xl border border-cyan-400/20 bg-[linear-gradient(180deg,_rgba(15,23,42,0.98),_rgba(3,7,18,1))] p-4 text-slate-50 shadow-[0_20px_60px_rgba(2,6,23,0.2)]">
-            <div class="flex items-start justify-between gap-4">
+          <div class="rounded-2xl border border-slate-200/80 bg-white p-4">
+            <div class="mb-3 flex items-center justify-between gap-3">
               <div>
-                <p class="text-xs uppercase tracking-[0.2em] text-violet-300">Learning path</p>
-                <h3 class="mt-2 text-xl font-semibold text-white">
-                  {{ prerequisites?.name || selectedConcept.name }}
-                </h3>
-                <p class="mt-2 text-sm leading-6 text-slate-300">
-                  {{ prerequisites?.description || selectedConcept.description }}
-                </p>
+                <h3 class="text-lg font-semibold text-slate-900">Stages inside this concept</h3>
+                <p class="text-sm text-slate-500">Pick the atomic stage you want to inspect or complete next.</p>
               </div>
-              <span class="text-xs text-slate-400">
-                {{ prerequisites?.orderedPrerequisites?.length || 0 }} step{{ (prerequisites?.orderedPrerequisites?.length || 0) === 1 ? '' : 's' }}
+              <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+                {{ selectedConcept.stages.length }} total
               </span>
             </div>
 
-            <div class="mt-4 rounded-xl bg-white/5 px-3 py-3 text-sm text-slate-200">
-              <div class="flex items-center justify-between gap-4">
-                <div>
-                  <div class="font-semibold text-white">Readiness</div>
-                  <p class="mt-1 text-sm text-slate-300">You can only complete this concept after every prerequisite is done.</p>
-                </div>
-                <span class="text-sm font-medium text-slate-200">
-                  {{ getCompletedPrerequisiteCount() }}/{{ prerequisites?.orderedPrerequisites?.length || 0 }} done
-                </span>
-              </div>
-
-              <div class="mt-3 rounded-xl bg-white/10 px-3 py-3 text-sm text-slate-100">
-                @if (canCompleteSelectedConcept()) {
-                  This concept is ready to complete.
-                } @else {
-                  {{ getRemainingPrerequisiteCount() }} prerequisite{{ getRemainingPrerequisiteCount() === 1 ? '' : 's' }} still need to be completed.
-                }
-              </div>
-            </div>
-
-            <div class="mt-4 space-y-3">
-              @if (prerequisites) {
-                @for (dependency of prerequisites.orderedPrerequisites; track dependency.id; let index = $index) {
-                  <button
-                    type="button"
-                    class="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-left transition hover:border-violet-400/40 hover:bg-white/10"
-                    (click)="openConcept(dependency.id)">
-                    <div class="flex items-start justify-between gap-3">
-                      <div>
-                        <div class="text-xs uppercase tracking-[0.18em] text-violet-300">Step {{ index + 1 }}</div>
-                        <div class="mt-1 font-medium text-white">{{ dependency.name }}</div>
+            <div class="space-y-2">
+              @for (stage of selectedConcept.stages; track trackStage($index, stage)) {
+                <button
+                  type="button"
+                  class="w-full rounded-xl border px-3 py-3 text-left transition"
+                  [class.border-violet-500]="selectedStage?.id === stage.id"
+                  [class.bg-violet-50]="selectedStage?.id === stage.id"
+                  [class.border-slate-200]="selectedStage?.id !== stage.id"
+                  (click)="selectStage(stage.id)">
+                  <div class="flex items-start justify-between gap-3">
+                    <div>
+                      <div class="font-medium text-slate-900">{{ stage.name }}</div>
+                      <p class="mt-1 text-sm text-slate-500">
+                        {{ stage.description || 'No description yet.' }}
+                      </p>
+                      <div class="mt-2 text-xs text-slate-400">
+                        {{ stage.dependencies.length }} direct dependency{{ stage.dependencies.length === 1 ? '' : 's' }}
                       </div>
-
-                      <span class="rounded-full px-2 py-1 text-xs font-semibold" [ngClass]="getStatusClasses(getConceptStatus(dependency.id))">
-                        {{ getStatusLabel(getConceptStatus(dependency.id)) }}
-                      </span>
                     </div>
-                  </button>
-                }
 
-                @if (!prerequisites.orderedPrerequisites.length) {
-                  <p class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-slate-300">
-                    This concept is ready immediately. No prerequisites are required.
-                  </p>
-                }
-              } @else {
-                <p class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-slate-300">
-                  Select a concept in the graph to inspect its computed path.
-                </p>
+                    <span class="rounded-full px-3 py-1 text-xs font-semibold" [ngClass]="getStatusClasses(getStageStatus(stage.id))">
+                      {{ getStatusLabel(getStageStatus(stage.id)) }}
+                    </span>
+                  </div>
+                </button>
               }
             </div>
           </div>
+
+          @if (selectedStage) {
+            <div class="rounded-2xl border border-fuchsia-100 bg-gradient-to-br from-fuchsia-50 via-white to-cyan-50 p-4">
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <div class="text-sm font-medium text-slate-700">Selected stage</div>
+                  <div class="mt-1 text-lg font-semibold text-slate-950">{{ selectedStage.name }}</div>
+                  <p class="mt-1 text-sm text-slate-500">{{ selectedStage.description || 'This stage has no description yet.' }}</p>
+                </div>
+
+                <span class="rounded-full px-3 py-1 text-sm font-semibold" [ngClass]="getStatusClasses(getSelectedStageStatus())">
+                  {{ getStatusLabel(getSelectedStageStatus()) }}
+                </span>
+              </div>
+
+              <div class="mt-4 flex flex-wrap gap-3">
+                <p-button
+                  (onClick)="markSelectedStage('in_progress')"
+                  label="Mark in progress"
+                  size="small"
+                  severity="contrast"
+                  [outlined]="getSelectedStageStatus() !== 'in_progress'" />
+                <p-button
+                  (onClick)="markSelectedStage('done')"
+                  label="Mark done"
+                  size="small"
+                  severity="success"
+                  [disabled]="!canCompleteStage(selectedStage) && getSelectedStageStatus() !== 'done'" />
+                <p-button
+                  (onClick)="resetSelectedStage()"
+                  label="Reset"
+                  size="small"
+                  severity="secondary"
+                  [outlined]="true" />
+              </div>
+            </div>
+
+            @if (errorMessage) {
+              <p class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                {{ errorMessage }}
+              </p>
+            }
+
+            <div class="rounded-2xl border border-cyan-400/20 bg-[linear-gradient(180deg,_rgba(15,23,42,0.98),_rgba(3,7,18,1))] p-4 text-slate-50 shadow-[0_20px_60px_rgba(2,6,23,0.2)]">
+              <div class="flex items-start justify-between gap-4">
+                <div>
+                  <p class="text-xs uppercase tracking-[0.2em] text-violet-300">Atomic path</p>
+                  <h3 class="mt-2 text-xl font-semibold text-white">{{ selectedStage.name }}</h3>
+                  <p class="mt-2 text-sm leading-6 text-slate-300">
+                    {{ stagePrerequisites?.description || selectedStage.description || 'This atomic stage has no description yet.' }}
+                  </p>
+                </div>
+                <span class="text-xs text-slate-400">
+                  {{ stagePrerequisites?.orderedPrerequisites?.length || 0 }} prerequisite{{ (stagePrerequisites?.orderedPrerequisites?.length || 0) === 1 ? '' : 's' }}
+                </span>
+              </div>
+
+              <div class="mt-4 rounded-xl bg-white/5 px-3 py-3 text-sm text-slate-200">
+                <div class="flex items-center justify-between gap-4">
+                  <div>
+                    <div class="font-semibold text-white">Readiness</div>
+                    <p class="mt-1 text-sm text-slate-300">Only direct dependency stages must be done before this stage can be completed.</p>
+                  </div>
+                  <span class="text-sm font-medium text-slate-200">
+                    {{ selectedStage.dependencies.filter(dep => getStageStatus(dep.id) === 'done').length }}/{{ selectedStage.dependencies.length }} direct done
+                  </span>
+                </div>
+
+                <div class="mt-3 rounded-xl bg-white/10 px-3 py-3 text-sm text-slate-100">
+                  @if (canCompleteStage(selectedStage)) {
+                    This stage is ready to complete.
+                  } @else {
+                    {{ selectedStage.dependencies.filter(dep => getStageStatus(dep.id) !== 'done').length }} direct dependency stage{{ selectedStage.dependencies.filter(dep => getStageStatus(dep.id) !== 'done').length === 1 ? '' : 's' }} still need to be completed.
+                  }
+                </div>
+              </div>
+
+              <div class="mt-4 space-y-3">
+                @if (stagePrerequisites) {
+                  @for (dependency of stagePrerequisites.orderedPrerequisites; track dependency.id; let index = $index) {
+                    <div class="rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-left">
+                      <div class="flex items-start justify-between gap-3">
+                        <div>
+                          <div class="text-xs uppercase tracking-[0.18em] text-violet-300">Step {{ index + 1 }}</div>
+                          <div class="mt-1 font-medium text-white">{{ dependency.name }}</div>
+                          <div class="mt-1 text-xs text-slate-400">{{ dependency.conceptName }}</div>
+                        </div>
+
+                        <span class="rounded-full px-2 py-1 text-xs font-semibold" [ngClass]="getStatusClasses(getStageStatus(dependency.id))">
+                          {{ getStatusLabel(getStageStatus(dependency.id)) }}
+                        </span>
+                      </div>
+                    </div>
+                  }
+
+                  @if (!stagePrerequisites.orderedPrerequisites.length) {
+                    <p class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-slate-300">
+                      This stage is ready immediately. No prerequisite stages are required.
+                    </p>
+                  }
+                } @else {
+                  <p class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-slate-300">
+                    Select a stage to inspect its computed path.
+                  </p>
+                }
+              </div>
+            </div>
+          }
         </div>
       } @else {
         <div class="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">
-          Select a concept in the graph to unlock progress controls and path details.
+          Select a concept in the graph to inspect its atomic stages and see exactly what to learn next.
         </div>
       }
     </section>

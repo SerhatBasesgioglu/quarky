@@ -1,13 +1,13 @@
-<div class="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)_22rem]">
+<div class="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)_24rem]">
   <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
     <div class="mb-4 flex items-center justify-between gap-3">
       <div>
         <h2 class="text-lg font-semibold text-slate-900">Admin concepts</h2>
-        <p class="text-sm text-slate-500">Edit the concept graph behind Dependex.</p>
+        <p class="text-sm text-slate-500">Concepts are containers. Stages hold the real graph.</p>
       </div>
 
       <p-button
-        (onClick)="startCreate()"
+        (onClick)="startCreateConcept()"
         label="New"
         severity="contrast"
         size="small"
@@ -28,14 +28,15 @@
             {{ concept.description || 'No description yet.' }}
           </p>
           <div class="mt-2 text-xs text-slate-400">
-            {{ concept.dependencies.length }} prerequisite{{ concept.dependencies.length === 1 ? '' : 's' }}
+            {{ concept.stages.length }} stage{{ concept.stages.length === 1 ? '' : 's' }}
+            · {{ concept.dependencies.length }} linked concept{{ concept.dependencies.length === 1 ? '' : 's' }}
           </div>
         </button>
       }
 
       @if (!concepts.length) {
         <p class="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-sm text-slate-500">
-          Create the first concept to start the graph.
+          Create the first concept container to start the stage graph.
         </p>
       }
     </div>
@@ -72,10 +73,10 @@
     <div class="mb-5 flex items-start justify-between gap-4">
       <div>
         <h1 class="text-2xl font-semibold text-slate-950">
-          {{ selectedConcept ? 'Edit concept' : 'Create concept' }}
+          {{ selectedConcept ? 'Edit concept container' : 'Create concept container' }}
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Keep concepts small and connect them through required prerequisites.
+          Concepts group stages. Real prerequisite edges now live between stages.
         </p>
       </div>
 
@@ -92,34 +93,34 @@
 
     <div class="space-y-4">
       <div class="space-y-2">
-        <label class="text-sm font-medium text-slate-700" for="concept-name">Name</label>
+        <label class="text-sm font-medium text-slate-700" for="concept-name">Concept name</label>
         <input
           id="concept-name"
           pInputText
           class="w-full"
-          placeholder="Closure"
+          placeholder="HTTP"
           [disabled]="!hasAdminKey"
-          [(ngModel)]="draft.name" />
+          [(ngModel)]="conceptDraft.name" />
       </div>
 
       <div class="space-y-2">
-        <label class="text-sm font-medium text-slate-700" for="concept-description">Description</label>
+        <label class="text-sm font-medium text-slate-700" for="concept-description">Concept description</label>
         <textarea
           id="concept-description"
           pTextarea
           [autoResize]="true"
-          rows="7"
+          rows="5"
           class="w-full"
-          placeholder="Explain what this concept means and why it matters."
+          placeholder="Describe the topic this concept groups together."
           [disabled]="!hasAdminKey"
-          [(ngModel)]="draft.description"></textarea>
+          [(ngModel)]="conceptDraft.description"></textarea>
       </div>
 
       <div class="flex flex-wrap gap-3">
         <p-button
           (onClick)="saveConcept()"
-          [label]="selectedConcept ? 'Save changes' : 'Create concept'"
-          [loading]="isSaving"
+          [label]="selectedConcept ? 'Save concept' : 'Create concept'"
+          [loading]="isSavingConcept"
           severity="success"
           [disabled]="!hasAdminKey" />
 
@@ -141,47 +142,152 @@
 
     @if (selectedConcept) {
       <div class="mt-8 border-t border-slate-200 pt-6">
-        <div class="mb-4">
-          <h2 class="text-lg font-semibold text-slate-900">Required prerequisites</h2>
-          <p class="text-sm text-slate-500">Attach direct dependencies to define the graph.</p>
-        </div>
-
-        <div class="flex flex-col gap-3 sm:flex-row">
-          <select
-            class="min-h-11 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900"
-            [disabled]="!hasAdminKey"
-            [(ngModel)]="selectedDependencyId">
-            <option [ngValue]="null">Choose a concept</option>
-            @for (concept of availableDependencies; track concept.id) {
-              <option [ngValue]="concept.id">{{ concept.name }}</option>
-            }
-          </select>
+        <div class="mb-4 flex items-start justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-semibold text-slate-900">Stages inside {{ selectedConcept.name }}</h2>
+            <p class="text-sm text-slate-500">Stages are the atomic learning units that connect directly to other stages.</p>
+          </div>
 
           <p-button
-            (onClick)="addDependency()"
-            label="Add dependency"
-            [disabled]="!hasAdminKey || selectedDependencyId === null" />
+            (onClick)="startCreateStage()"
+            label="New stage"
+            size="small"
+            severity="contrast"
+            [disabled]="!hasAdminKey" />
         </div>
 
-        <div class="mt-4 space-y-2">
-          @for (dependency of selectedConcept.dependencies; track dependency.id) {
-            <div class="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-3">
-              <span class="font-medium text-slate-800">{{ dependency.name }}</span>
-              <p-button
-                (onClick)="removeDependency(dependency.id)"
-                icon="pi pi-times"
-                severity="danger"
-                [text]="true"
-                [disabled]="!hasAdminKey"
-                ariaLabel="Remove dependency" />
-            </div>
-          }
+        <div class="grid gap-6 xl:grid-cols-[15rem_minmax(0,1fr)]">
+          <div class="space-y-2">
+            @for (stage of selectedConcept.stages; track stage.id) {
+              <button
+                type="button"
+                class="w-full rounded-xl border px-3 py-3 text-left transition"
+                [class.border-cyan-500]="selectedStage?.id === stage.id"
+                [class.bg-cyan-50]="selectedStage?.id === stage.id"
+                [class.border-slate-200]="selectedStage?.id !== stage.id"
+                (click)="selectStage(stage.id)">
+                <div class="font-medium text-slate-900">{{ stage.name }}</div>
+                <p class="mt-1 line-clamp-2 text-sm text-slate-500">
+                  {{ stage.description || 'No description yet.' }}
+                </p>
+                <div class="mt-2 text-xs text-slate-400">
+                  {{ stage.dependencies.length }} dependency{{ stage.dependencies.length === 1 ? '' : 's' }}
+                </div>
+              </button>
+            }
 
-          @if (!selectedConcept.dependencies.length) {
-            <p class="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-sm text-slate-500">
-              This concept has no prerequisites yet.
-            </p>
-          }
+            @if (!selectedConcept.stages.length) {
+              <p class="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-sm text-slate-500">
+                This concept has no stages yet.
+              </p>
+            }
+          </div>
+
+          <div class="space-y-5 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-semibold text-slate-900">
+                  {{ selectedStage ? 'Edit stage' : 'Create stage' }}
+                </h3>
+                <p class="mt-1 text-sm text-slate-500">
+                  {{ selectedStage ? 'Direct dependencies are stage-to-stage, even across concepts.' : 'Add a new atomic stage inside this concept.' }}
+                </p>
+              </div>
+
+              @if (selectedStage) {
+                <p-button
+                  (onClick)="deleteSelectedStage()"
+                  label="Delete"
+                  severity="danger"
+                  [outlined]="true"
+                  size="small"
+                  [disabled]="!hasAdminKey" />
+              }
+            </div>
+
+            <div class="space-y-2">
+              <label class="text-sm font-medium text-slate-700" for="stage-name">Stage name</label>
+              <input
+                id="stage-name"
+                pInputText
+                class="w-full"
+                placeholder="Status codes"
+                [disabled]="!hasAdminKey"
+                [(ngModel)]="stageDraft.name" />
+            </div>
+
+            <div class="space-y-2">
+              <label class="text-sm font-medium text-slate-700" for="stage-description">Stage description</label>
+              <textarea
+                id="stage-description"
+                pTextarea
+                [autoResize]="true"
+                rows="4"
+                class="w-full"
+                placeholder="Describe the exact atomic idea the learner should grasp here."
+                [disabled]="!hasAdminKey"
+                [(ngModel)]="stageDraft.description"></textarea>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+              <p-button
+                (onClick)="saveStage()"
+                [label]="selectedStage ? 'Save stage' : 'Create stage'"
+                [loading]="isSavingStage"
+                severity="success"
+                [disabled]="!hasAdminKey" />
+            </div>
+
+            @if (selectedStage) {
+              <div class="border-t border-slate-200 pt-5">
+                <div class="mb-4">
+                  <h4 class="text-base font-semibold text-slate-900">Direct stage dependencies</h4>
+                  <p class="text-sm text-slate-500">Link this stage to specific atomic stages from any concept.</p>
+                </div>
+
+                <div class="flex flex-col gap-3 sm:flex-row">
+                  <select
+                    class="min-h-11 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900"
+                    [disabled]="!hasAdminKey"
+                    [(ngModel)]="selectedDependencyStageId">
+                    <option [ngValue]="null">Choose a stage</option>
+                    @for (stage of availableStageDependencies; track stage.id) {
+                      <option [ngValue]="stage.id">{{ getConceptName(stage.conceptId) }} / {{ stage.name }}</option>
+                    }
+                  </select>
+
+                  <p-button
+                    (onClick)="addStageDependency()"
+                    label="Add dependency"
+                    [disabled]="!hasAdminKey || selectedDependencyStageId === null" />
+                </div>
+
+                <div class="mt-4 space-y-2">
+                  @for (dependency of selectedStage.dependencies; track dependency.id) {
+                    <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3">
+                      <div>
+                        <div class="font-medium text-slate-800">{{ dependency.name }}</div>
+                        <div class="text-xs text-slate-500">{{ dependency.conceptName }}</div>
+                      </div>
+                      <p-button
+                        (onClick)="removeStageDependency(dependency.id)"
+                        icon="pi pi-times"
+                        severity="danger"
+                        [text]="true"
+                        [disabled]="!hasAdminKey"
+                        ariaLabel="Remove stage dependency" />
+                    </div>
+                  }
+
+                  @if (!selectedStage.dependencies.length) {
+                    <p class="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-sm text-slate-500">
+                      This stage has no dependencies yet.
+                    </p>
+                  }
+                </div>
+              </div>
+            }
+          </div>
         </div>
       </div>
     }
@@ -189,39 +295,47 @@
 
   <section class="rounded-2xl border border-slate-200 bg-slate-950 p-5 text-slate-50 shadow-sm">
     <div class="mb-4">
-      <p class="text-xs uppercase tracking-[0.2em] text-violet-300">Preview</p>
+      <p class="text-xs uppercase tracking-[0.2em] text-violet-300">Stage preview</p>
       <h2 class="mt-2 text-xl font-semibold">
-        {{ prerequisites?.name || 'Select a concept' }}
+        {{ selectedStage?.name || 'Select a stage' }}
       </h2>
+      <p class="mt-1 text-sm text-slate-400">
+        {{ selectedStage ? getConceptName(selectedStage.conceptId) : 'Choose a concept stage to inspect its atomic prerequisite path.' }}
+      </p>
       <p class="mt-2 text-sm leading-6 text-slate-300">
-        {{ prerequisites?.description || 'Review the prerequisite path before sending learners into this concept.' }}
+        {{ selectedStage?.description || 'Stages are the real graph nodes. Their dependencies drive the learner path and the derived concept graph.' }}
       </p>
     </div>
 
-    @if (prerequisites) {
+    @if (stagePrerequisites) {
       <div class="rounded-2xl bg-white/5 p-4">
-        <div class="mb-3 flex items-center justify-between">
-          <h3 class="font-medium text-white">Computed path</h3>
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <h3 class="font-medium text-white">Computed atomic path</h3>
           <span class="text-xs text-slate-400">
-            {{ prerequisites.orderedPrerequisites.length }} step{{ prerequisites.orderedPrerequisites.length === 1 ? '' : 's' }}
+            {{ stagePrerequisites.orderedPrerequisites.length }} prerequisite{{ stagePrerequisites.orderedPrerequisites.length === 1 ? '' : 's' }}
           </span>
         </div>
 
         <div class="space-y-3">
-          @for (dependency of prerequisites.orderedPrerequisites; track dependency.id; let index = $index) {
+          @for (dependency of stagePrerequisites.orderedPrerequisites; track dependency.id; let index = $index) {
             <div class="rounded-xl border border-white/10 bg-white/5 px-3 py-3">
               <div class="text-xs uppercase tracking-[0.18em] text-violet-300">Step {{ index + 1 }}</div>
               <div class="mt-1 font-medium text-white">{{ dependency.name }}</div>
+              <div class="mt-1 text-xs text-slate-400">{{ dependency.conceptName }}</div>
             </div>
           }
 
-          @if (!prerequisites.orderedPrerequisites.length) {
+          @if (!stagePrerequisites.orderedPrerequisites.length) {
             <p class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-slate-300">
-              This concept is ready immediately. No prerequisites are required.
+              This stage is atomic and ready immediately. It has no prerequisite stages.
             </p>
           }
         </div>
       </div>
+    } @else {
+      <p class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-slate-300">
+        Select a stage to inspect its computed prerequisite path.
+      </p>
     }
   </section>
 </div>

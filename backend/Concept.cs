@@ -8,5 +8,5 @@ public class Concept
 
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
-    public ICollection<Concept> Dependencies { get; set; } = new List<Concept>();
+    public ICollection<ConceptStage> Stages { get; set; } = new List<ConceptStage>();
 }

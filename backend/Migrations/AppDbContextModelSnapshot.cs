@@ -17,24 +17,24 @@ namespace Quarky.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.8")
+                .HasAnnotation("ProductVersion", "10.0.7")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("ConceptConcept", b =>
+            modelBuilder.Entity("ConceptStageConceptStage", b =>
                 {
-                    b.Property<int>("ConceptId")
+                    b.Property<int>("ConceptStageId")
                         .HasColumnType("integer");
 
                     b.Property<int>("DependenciesId")
                         .HasColumnType("integer");
 
-                    b.HasKey("ConceptId", "DependenciesId");
+                    b.HasKey("ConceptStageId", "DependenciesId");
 
                     b.HasIndex("DependenciesId");
 
-                    b.ToTable("ConceptDependencies", (string)null);
+                    b.ToTable("ConceptStageDependencies", (string)null);
                 });
 
             modelBuilder.Entity("Quarky.Concept", b =>
@@ -88,19 +88,67 @@ namespace Quarky.Migrations
                     b.ToTable("Notes");
                 });
 
-            modelBuilder.Entity("ConceptConcept", b =>
+            modelBuilder.Entity("Quarky.ConceptStage", b =>
                 {
-                    b.HasOne("Quarky.Concept", null)
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("ConceptId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConceptId");
+
+                    b.ToTable("ConceptStages");
+                });
+
+            modelBuilder.Entity("ConceptStageConceptStage", b =>
+                {
+                    b.HasOne("Quarky.ConceptStage", null)
                         .WithMany()
-                        .HasForeignKey("ConceptId")
+                        .HasForeignKey("ConceptStageId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Quarky.Concept", null)
+                    b.HasOne("Quarky.ConceptStage", null)
                         .WithMany()
                         .HasForeignKey("DependenciesId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Quarky.ConceptStage", b =>
+                {
+                    b.HasOne("Quarky.Concept", "Concept")
+                        .WithMany("Stages")
+                        .HasForeignKey("ConceptId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Concept");
+                });
+
+            modelBuilder.Entity("Quarky.Concept", b =>
+                {
+                    b.Navigation("Stages");
                 });
 #pragma warning restore 612, 618
         }

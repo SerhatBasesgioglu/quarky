@@ -14,7 +14,7 @@ import {
 import cytoscape, { Core, ElementDefinition } from 'cytoscape';
 import dagre from 'cytoscape-dagre';
 import { Concept } from '@models/concept.model';
-import { LearnerConceptStatus } from './learner-progress.service';
+import { LearnerProgressStatus } from './learner-progress.service';
 
 cytoscape.use(dagre);
 
@@ -27,7 +27,7 @@ cytoscape.use(dagre);
 export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() concepts: Concept[] = [];
   @Input() selectedConceptId: number | null = null;
-  @Input() progressById: Record<number, LearnerConceptStatus> = {};
+  @Input() progressById: Record<number, LearnerProgressStatus> = {};
   @Input() viewMode: 'full' | 'journey' | 'direct' = 'full';
   @Input() unrelatedVisibilityMode: 'dim' | 'hide' = 'dim';
 
