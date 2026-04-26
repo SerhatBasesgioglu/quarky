@@ -1,140 +1,172 @@
-<div class="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)_22rem]">
-  <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-    <div class="mb-4">
-      <h2 class="text-lg font-semibold text-slate-900">Learner concepts</h2>
-      <p class="text-sm text-slate-500">Browse the graph without editing it.</p>
-    </div>
+<div class="grid gap-6 xl:grid-cols-[minmax(0,1.45fr)_24rem]">
+  <section
+    #graphWorkspace
+    class="graph-workspace rounded-3xl border border-slate-200 bg-white p-5 shadow-sm lg:p-6">
+    <div class="mb-5 flex flex-col gap-4 xl:flex-row xl:items-start xl:justify-between">
+      <div>
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600">Graph view</p>
+        <h1 class="mt-2 text-3xl font-semibold text-slate-950">Dependex concept map</h1>
+        <p class="mt-2 max-w-3xl text-sm text-slate-500">
+          Use the graph as the primary map. Pan, zoom, and pick any node to inspect its prerequisite branch and update your progress.
+        </p>
+      </div>
 
-    <div class="space-y-2">
-      @for (concept of concepts; track concept.id) {
+      <div class="flex flex-wrap gap-3">
+        <div class="rounded-2xl bg-slate-100 p-1 text-xs text-slate-600">
+          <button
+            type="button"
+            class="rounded-xl px-3 py-2 font-medium transition"
+            [class.bg-slate-950]="graphViewMode === 'full'"
+            [class.text-white]="graphViewMode === 'full'"
+            [class.text-slate-600]="graphViewMode !== 'full'"
+            (click)="setGraphViewMode('full')">
+            Whole tree
+          </button>
+          <button
+            type="button"
+            class="rounded-xl px-3 py-2 font-medium transition"
+            [class.bg-slate-950]="graphViewMode === 'direct'"
+            [class.text-white]="graphViewMode === 'direct'"
+            [class.text-slate-600]="graphViewMode !== 'direct'"
+            (click)="setGraphViewMode('direct')">
+            Direct only
+          </button>
+        </div>
+
         <button
           type="button"
-          class="w-full rounded-xl border px-3 py-3 text-left transition"
-          [class.border-violet-500]="selectedConcept?.id === concept.id"
-          [class.bg-violet-50]="selectedConcept?.id === concept.id"
-          [class.border-slate-200]="selectedConcept?.id !== concept.id"
-          [routerLink]="['/learn', concept.id]">
-          <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0">
-              <div class="font-medium text-slate-900">{{ concept.name }}</div>
-              <p class="mt-1 line-clamp-2 text-sm text-slate-500">
-                {{ concept.description || 'No description yet.' }}
-              </p>
-            </div>
-
-            <span class="rounded-full px-2 py-1 text-xs font-semibold" [ngClass]="getStatusClasses(getConceptStatus(concept.id))">
-              {{ getStatusLabel(getConceptStatus(concept.id)) }}
-            </span>
-          </div>
+          class="rounded-2xl bg-slate-950 px-4 py-3 text-xs font-medium text-white transition hover:bg-slate-800"
+          (click)="toggleGraphFullscreen()">
+          {{ isGraphFullscreen ? 'Exit fullscreen' : 'Fullscreen' }}
         </button>
-      }
 
-      @if (!concepts.length) {
-        <p class="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-sm text-slate-500">
-          No concepts are available yet.
-        </p>
-      }
-    </div>
-  </section>
-
-  <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-    <div class="mb-5">
-      <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600">Learner view</p>
-      <h1 class="mt-2 text-2xl font-semibold text-slate-950">
-        {{ selectedConcept?.name || 'Select a concept' }}
-      </h1>
-      <p class="mt-2 text-sm text-slate-500">
-        {{ selectedConcept?.description || 'Choose a concept to see the required path and track your progress.' }}
-      </p>
-    </div>
-
-    @if (selectedConcept) {
-      <div class="space-y-4">
-        <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <div class="text-sm font-medium text-slate-700">Your status</div>
-              <div class="mt-1 text-lg font-semibold text-slate-950">
-                {{ getStatusLabel(getSelectedConceptStatus()) }}
-              </div>
-            </div>
-
-            <span class="rounded-full px-3 py-1 text-sm font-semibold" [ngClass]="getStatusClasses(getSelectedConceptStatus())">
-              {{ getStatusLabel(getSelectedConceptStatus()) }}
-            </span>
-          </div>
-
-          <div class="mt-4 flex flex-wrap gap-3">
-            <p-button
-              (onClick)="markSelectedConcept('in_progress')"
-              label="Mark in progress"
-              severity="contrast"
-              [outlined]="getSelectedConceptStatus() !== 'in_progress'" />
-            <p-button
-              (onClick)="markSelectedConcept('done')"
-              label="Mark done"
-              severity="success"
-              [disabled]="!canCompleteSelectedConcept() && getSelectedConceptStatus() !== 'done'" />
-            <p-button
-              (onClick)="resetSelectedConcept()"
-              label="Reset"
-              severity="secondary"
-              [outlined]="true" />
+        <div class="rounded-2xl bg-slate-100 px-3 py-2 text-xs text-slate-500">
+          <div>{{ concepts.length }} concepts</div>
+          <div>
+            {{ graphViewMode === 'direct' ? 'Focused on direct connections' : (selectedConcept ? 'Selected node highlighted' : 'Select a node to inspect it') }}
           </div>
         </div>
 
-        @if (errorMessage) {
-          <p class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {{ errorMessage }}
-          </p>
-        }
-
-        <div class="rounded-2xl border border-slate-200 p-4">
-          <div class="flex items-center justify-between gap-4">
-            <div>
-              <h2 class="text-lg font-semibold text-slate-900">Readiness</h2>
-              <p class="text-sm text-slate-500">You can only complete this concept after every prerequisite is done.</p>
-            </div>
-            <span class="text-sm font-medium text-slate-600">
-              {{ getCompletedPrerequisiteCount() }}/{{ prerequisites?.orderedPrerequisites?.length || 0 }} done
-            </span>
-          </div>
-
-          <div class="mt-4 rounded-xl bg-slate-100 px-3 py-3 text-sm text-slate-700">
-            @if (canCompleteSelectedConcept()) {
-              This concept is ready to complete.
-            } @else {
-              {{ getRemainingPrerequisiteCount() }} prerequisite{{ getRemainingPrerequisiteCount() === 1 ? '' : 's' }} still need to be completed.
-            }
-          </div>
+        <div class="rounded-2xl bg-slate-100 px-3 py-2 text-xs text-slate-500">
+          <div>Green: done</div>
+          <div>Amber: in progress</div>
+          <div>Gray: not started</div>
         </div>
       </div>
-    }
-  </section>
-
-  <section class="rounded-2xl border border-slate-200 bg-slate-950 p-5 text-slate-50 shadow-sm">
-    <div class="mb-4">
-      <p class="text-xs uppercase tracking-[0.2em] text-violet-300">Prerequisite path</p>
-      <h2 class="mt-2 text-xl font-semibold">
-        {{ prerequisites?.name || 'Select a concept' }}
-      </h2>
-      <p class="mt-2 text-sm leading-6 text-slate-300">
-        {{ prerequisites?.description || 'The app computes the learning order dynamically from the dependency graph.' }}
-      </p>
     </div>
 
-    @if (prerequisites) {
-      <div class="rounded-2xl bg-white/5 p-4">
-        <div class="mb-3 flex items-center justify-between">
-          <h3 class="font-medium text-white">Computed path</h3>
-          <span class="text-xs text-slate-400">
-            {{ prerequisites.orderedPrerequisites.length }} step{{ prerequisites.orderedPrerequisites.length === 1 ? '' : 's' }}
-          </span>
-        </div>
+    <app-concept-graph
+      [concepts]="concepts"
+      [selectedConceptId]="selectedConceptId"
+      [progressById]="progressById"
+      [viewMode]="graphViewMode"
+      (conceptSelected)="openConcept($event)" />
+  </section>
 
+  <aside class="space-y-6">
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="mb-5">
+        <p class="text-xs font-semibold uppercase tracking-[0.18em] text-violet-600">Learner view</p>
+        <h2 class="mt-2 text-2xl font-semibold text-slate-950">
+          {{ selectedConcept?.name || 'Select a concept' }}
+        </h2>
+        <p class="mt-2 text-sm text-slate-500">
+          {{ selectedConcept?.description || 'Pick a node in the graph to see the concept details and track progress.' }}
+        </p>
+      </div>
+
+      @if (selectedConcept) {
+        <div class="space-y-4">
+          <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div class="text-sm font-medium text-slate-700">Your status</div>
+                <div class="mt-1 text-lg font-semibold text-slate-950">
+                  {{ getStatusLabel(getSelectedConceptStatus()) }}
+                </div>
+              </div>
+
+              <span class="rounded-full px-3 py-1 text-sm font-semibold" [ngClass]="getStatusClasses(getSelectedConceptStatus())">
+                {{ getStatusLabel(getSelectedConceptStatus()) }}
+              </span>
+            </div>
+
+            <div class="mt-4 flex flex-wrap gap-3">
+              <p-button
+                (onClick)="markSelectedConcept('in_progress')"
+                label="Mark in progress"
+                severity="contrast"
+                [outlined]="getSelectedConceptStatus() !== 'in_progress'" />
+              <p-button
+                (onClick)="markSelectedConcept('done')"
+                label="Mark done"
+                severity="success"
+                [disabled]="!canCompleteSelectedConcept() && getSelectedConceptStatus() !== 'done'" />
+              <p-button
+                (onClick)="resetSelectedConcept()"
+                label="Reset"
+                severity="secondary"
+                [outlined]="true" />
+            </div>
+          </div>
+
+          @if (errorMessage) {
+            <p class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {{ errorMessage }}
+            </p>
+          }
+
+          <div class="rounded-2xl border border-slate-200 p-4">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <h3 class="text-lg font-semibold text-slate-900">Readiness</h3>
+                <p class="text-sm text-slate-500">You can only complete this concept after every prerequisite is done.</p>
+              </div>
+              <span class="text-sm font-medium text-slate-600">
+                {{ getCompletedPrerequisiteCount() }}/{{ prerequisites?.orderedPrerequisites?.length || 0 }} done
+              </span>
+            </div>
+
+            <div class="mt-4 rounded-xl bg-slate-100 px-3 py-3 text-sm text-slate-700">
+              @if (canCompleteSelectedConcept()) {
+                This concept is ready to complete.
+              } @else {
+                {{ getRemainingPrerequisiteCount() }} prerequisite{{ getRemainingPrerequisiteCount() === 1 ? '' : 's' }} still need to be completed.
+              }
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div class="rounded-2xl border border-dashed border-slate-200 px-4 py-6 text-sm text-slate-500">
+          Select a concept in the graph to unlock progress controls and prerequisite details.
+        </div>
+      }
+    </section>
+
+    <section class="rounded-2xl border border-slate-200 bg-slate-950 p-5 text-slate-50 shadow-sm">
+      <div class="mb-3 flex items-center justify-between">
+        <div>
+          <p class="text-xs uppercase tracking-[0.2em] text-violet-300">Prerequisite path</p>
+          <h3 class="mt-2 text-xl font-semibold text-white">
+            {{ prerequisites?.name || 'Select a concept' }}
+          </h3>
+        </div>
+        <span class="text-xs text-slate-400">
+          {{ prerequisites?.orderedPrerequisites?.length || 0 }} step{{ (prerequisites?.orderedPrerequisites?.length || 0) === 1 ? '' : 's' }}
+        </span>
+      </div>
+
+      <p class="mb-4 text-sm leading-6 text-slate-300">
+        {{ prerequisites?.description || 'The app computes the learning order dynamically from the dependency graph.' }}
+      </p>
+
+      @if (prerequisites) {
         <div class="space-y-3">
           @for (dependency of prerequisites.orderedPrerequisites; track dependency.id; let index = $index) {
-            <div class="rounded-xl border border-white/10 bg-white/5 px-3 py-3">
+            <button
+              type="button"
+              class="w-full rounded-xl border border-white/10 bg-white/5 px-3 py-3 text-left transition hover:border-violet-400/40 hover:bg-white/10"
+              (click)="openConcept(dependency.id)">
               <div class="flex items-start justify-between gap-3">
                 <div>
                   <div class="text-xs uppercase tracking-[0.18em] text-violet-300">Step {{ index + 1 }}</div>
@@ -145,7 +177,7 @@
                   {{ getStatusLabel(getConceptStatus(dependency.id)) }}
                 </span>
               </div>
-            </div>
+            </button>
           }
 
           @if (!prerequisites.orderedPrerequisites.length) {
@@ -154,7 +186,11 @@
             </p>
           }
         </div>
-      </div>
-    }
-  </section>
+      } @else {
+        <p class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-slate-300">
+          Select a concept in the graph to inspect its computed path.
+        </p>
+      }
+    </section>
+  </aside>
 </div>

@@ -1,0 +1,18 @@
+:host {
+  display: block;
+}
+
+.graph-workspace:fullscreen {
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+  padding: 1.25rem;
+  width: 100vw;
+}
+
+.graph-workspace:fullscreen app-concept-graph {
+  flex: 1;
+  min-height: 0;
+}

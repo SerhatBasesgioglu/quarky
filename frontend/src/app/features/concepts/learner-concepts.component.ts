@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, ElementRef, ViewChild, inject } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { Concept, ConceptPrerequisites } from '@models/concept.model';
 import { ConceptsApiService } from './concepts-api.service';
+import { ConceptGraphComponent } from './concept-graph.component';
 import {
   LearnerConceptStatus,
   LearnerProgressService,
@@ -11,23 +12,51 @@ import {
 
 @Component({
   selector: 'app-learner-concepts',
-  imports: [CommonModule, RouterLink, ButtonModule],
+  imports: [CommonModule, ButtonModule, ConceptGraphComponent],
   templateUrl: './learner-concepts.component.html',
+  styleUrl: './learner-concepts.component.css',
 })
 export class LearnerConceptsComponent {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly conceptsApi = inject(ConceptsApiService);
   private readonly learnerProgress = inject(LearnerProgressService);
+
+  @ViewChild('graphWorkspace') private graphWorkspace?: ElementRef<HTMLDivElement>;
 
   concepts: Concept[] = [];
   selectedConcept: Concept | null = null;
   prerequisites: ConceptPrerequisites | null = null;
+  progressById: Record<number, LearnerConceptStatus> = {};
+  graphViewMode: 'full' | 'direct' = 'full';
   errorMessage = '';
+
+  get selectedConceptId(): number | null {
+    return this.selectedConcept?.id ?? null;
+  }
+
+  get isGraphFullscreen(): boolean {
+    return document.fullscreenElement === this.graphWorkspace?.nativeElement;
+  }
 
   ngOnInit() {
     this.route.paramMap.subscribe(params => {
       const conceptId = Number(params.get('id'));
-      this.loadConcepts(Number.isNaN(conceptId) ? null : conceptId);
+      const selectedConceptId = Number.isNaN(conceptId) ? null : conceptId;
+
+      if (this.concepts.length) {
+        if (selectedConceptId) {
+          this.selectLocalConcept(selectedConceptId);
+          this.loadPrerequisites(selectedConceptId);
+        } else {
+          this.selectedConcept = null;
+          this.prerequisites = null;
+        }
+
+        return;
+      }
+
+      this.loadConcepts(selectedConceptId);
     });
   }
 
@@ -43,6 +72,28 @@ export class LearnerConceptsComponent {
     return this.learnerProgress.getStatus(conceptId);
   }
 
+  openConcept(conceptId: number) {
+    void this.router.navigate(['/learn', conceptId]);
+  }
+
+  setGraphViewMode(viewMode: 'full' | 'direct') {
+    this.graphViewMode = viewMode;
+  }
+
+  async toggleGraphFullscreen() {
+    const graphWorkspace = this.graphWorkspace?.nativeElement;
+    if (!graphWorkspace) {
+      return;
+    }
+
+    if (document.fullscreenElement === graphWorkspace) {
+      await document.exitFullscreen();
+      return;
+    }
+
+    await graphWorkspace.requestFullscreen();
+  }
+
   markSelectedConcept(status: LearnerConceptStatus) {
     if (!this.selectedConcept) {
       return;
@@ -54,6 +105,7 @@ export class LearnerConceptsComponent {
     }
 
     this.learnerProgress.setStatus(this.selectedConcept.id, status);
+    this.refreshProgressSnapshot();
     this.errorMessage = '';
   }
 
@@ -63,6 +115,7 @@ export class LearnerConceptsComponent {
     }
 
     this.learnerProgress.clearStatus(this.selectedConcept.id);
+    this.refreshProgressSnapshot();
     this.errorMessage = '';
   }
 
@@ -113,6 +166,7 @@ export class LearnerConceptsComponent {
     this.conceptsApi.getConcepts().subscribe({
       next: concepts => {
         this.concepts = concepts;
+        this.refreshProgressSnapshot();
 
         if (selectedConceptId) {
           this.selectLocalConcept(selectedConceptId);
@@ -143,5 +197,12 @@ export class LearnerConceptsComponent {
 
   private selectLocalConcept(conceptId: number) {
     this.selectedConcept = this.concepts.find(candidate => candidate.id === conceptId) || null;
+  }
+
+  private refreshProgressSnapshot() {
+    this.progressById = this.concepts.reduce<Record<number, LearnerConceptStatus>>((snapshot, concept) => {
+      snapshot[concept.id] = this.learnerProgress.getStatus(concept.id);
+      return snapshot;
+    }, {});
   }
 }
