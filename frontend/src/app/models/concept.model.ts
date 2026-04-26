@@ -13,6 +13,7 @@ export interface StageReference {
 export interface ConceptStage {
   id: number;
   conceptId: number;
+  conceptName: string;
   name: string;
   description: string;
   createdAt: string;

@@ -1,333 +1,162 @@
 [
   {
-    "name": "Linux",
-    "description": "An open-source operating system kernel widely used in servers, desktops, and embedded systems."
+    "name": "Linux Fundamentals",
+    "description": "Core Linux operating system concepts for DevOps engineers.",
+    "stages": [
+      { "name": "Linux History", "description": "Evolution of Linux and open source.", "dependencies": [] },
+      { "name": "Filesystem Hierarchy", "description": "Directory structure and standard paths like /etc, /var, /usr.", "dependencies": ["Linux Fundamentals::Linux History"] },
+      { "name": "Users and Permissions", "description": "User management, sudo, file modes (chmod, chown).", "dependencies": ["Linux Fundamentals::Filesystem Hierarchy"] },
+      { "name": "Processes", "description": "Process lifecycle, ps, top, kill signals.", "dependencies": ["Linux Fundamentals::Users and Permissions"] },
+      { "name": "Package Management", "description": "APT, YUM, DNF, and system package handling.", "dependencies": ["Linux Fundamentals::Processes"] },
+      { "name": "Networking Basics", "description": "IP addressing, routes, iptables/nftables basics.", "dependencies": ["Linux Fundamentals::Package Management"] },
+      { "name": "Shell Scripting", "description": "Bash scripting, conditionals, loops, functions.", "dependencies": ["Linux Fundamentals::Processes"] },
+      { "name": "Systemd", "description": "Service management, journald, systemctl.", "dependencies": ["Linux Fundamentals::Shell Scripting"] },
+      { "name": "Logging", "description": "Log files, syslog, journalctl, logrotate.", "dependencies": ["Linux Fundamentals::Systemd"] },
+      { "name": "Performance Monitoring", "description": "vmstat, iostat, sar, htop, dstat.", "dependencies": ["Linux Fundamentals::Logging"] }
+    ]
   },
   {
-    "name": "Networking Basics",
-    "description": "Core ideas like IP addresses, ports, packets, and how machines talk to each other over networks."
+    "name": "Git Version Control",
+    "description": "Source code management and collaboration with Git.",
+    "stages": [
+      { "name": "Git Basics", "description": "Repositories, commits, staging area.", "dependencies": ["Linux Fundamentals::Linux History"] },
+      { "name": "Branching", "description": "Branches, merging, and conflict resolution.", "dependencies": ["Git Version Control::Git Basics"] },
+      { "name": "Remote Repositories", "description": "push, pull, fetch, remote handling.", "dependencies": ["Git Version Control::Branching"] },
+      { "name": "Rebasing", "description": "Rebase workflows and when to use them.", "dependencies": ["Git Version Control::Remote Repositories"] },
+      { "name": "Stash", "description": "Temporarily saving changes with git stash.", "dependencies": ["Git Version Control::Rebasing"] },
+      { "name": "Tags and Releases", "description": "Annotated tags, semver, release workflows.", "dependencies": ["Git Version Control::Stash"] },
+      { "name": "Git Hooks", "description": "Pre-commit, post-commit hooks for automation.", "dependencies": ["Git Version Control::Tags and Releases"] },
+      { "name": "GitFlow Workflow", "description": "Feature branches, release branches, hotfixes.", "dependencies": ["Git Version Control::Git Hooks"] },
+      { "name": "GitHub Actions", "description": "CI/CD pipelines defined in Git.", "dependencies": ["Git Version Control::GitFlow Workflow", "Docker Containers::Dockerfile Best Practices"] },
+      { "name": "Advanced Git", "description": "Bisect, cherry-pick, submodules, worktrees.", "dependencies": ["Git Version Control::GitHub Actions"] }
+    ]
   },
   {
-    "name": "HTTP",
-    "description": "The request-response protocol used by browsers, APIs, and most web applications.",
-    "dependencies": ["Networking Basics"]
-  },
-  {
-    "name": "JavaScript",
-    "description": "The language of the web runtime used in browsers and many developer tools."
-  },
-  {
-    "name": "Programming Basics",
-    "description": "Variables, control flow, functions, and the general mindset needed to read and write code."
-  },
-  {
-    "name": "Data Structures",
-    "description": "Common ways of organizing data in memory, such as arrays, maps, sets, and trees.",
-    "dependencies": ["Programming Basics"]
-  },
-  {
-    "name": "Algorithms",
-    "description": "Step-by-step problem-solving techniques for searching, sorting, and transforming data.",
-    "dependencies": ["Data Structures", "Programming Basics"]
-  },
-  {
-    "name": "TypeScript",
-    "description": "A typed superset of JavaScript used to build larger frontend and backend applications.",
-    "dependencies": ["JavaScript", "Programming Basics"]
-  },
-  {
-    "name": "C#",
-    "description": "A general-purpose programming language used heavily in the .NET ecosystem.",
-    "dependencies": ["Programming Basics"]
-  },
-  {
-    "name": ".NET",
-    "description": "The runtime and core platform used to build and run modern C# applications.",
-    "dependencies": ["C#"]
-  },
-  {
-    "name": "PostgreSQL",
-    "description": "A powerful open-source relational database system known for reliability and extensibility.",
-    "dependencies": ["Linux"]
-  },
-  {
-    "name": "Docker",
-    "description": "A platform to develop, ship, and run applications inside lightweight containers.",
-    "dependencies": ["Linux"]
-  },
-  {
-    "name": "Containers",
-    "description": "The idea of packaging applications and their runtime dependencies into isolated units.",
-    "dependencies": ["Linux", "Docker"]
+    "name": "Docker Containers",
+    "description": "Containerization with Docker for packaging applications.",
+    "stages": [
+      { "name": "Container Basics", "description": "What are containers vs VMs, Docker architecture.", "dependencies": ["Linux Fundamentals::Processes"] },
+      { "name": "Images and Registries", "description": "Dockerfile, building images, Docker Hub.", "dependencies": ["Docker Containers::Container Basics"] },
+      { "name": "Running Containers", "description": "docker run, ports, volumes, environment vars.", "dependencies": ["Docker Containers::Images and Registries"] },
+      { "name": "Docker Networking", "description": "Bridge, host, overlay networks, DNS.", "dependencies": ["Docker Containers::Running Containers", "Networking::DNS"] },
+      { "name": "Volumes and Storage", "description": "Persisting data with named volumes and bind mounts.", "dependencies": ["Docker Containers::Docker Networking"] },
+      { "name": "Dockerfile Best Practices", "description": "Multi-stage builds, layer caching, small images.", "dependencies": ["Docker Containers::Volumes and Storage", "Git Version Control::Git Basics"] },
+      { "name": "Docker Compose", "description": "Multi-container apps, docker-compose.yml.", "dependencies": ["Docker Containers::Dockerfile Best Practices"] },
+      { "name": "Image Optimization", "description": "Alpine images, scratch base, minimal layers.", "dependencies": ["Docker Containers::Docker Compose"] },
+      { "name": "Security", "description": "Non-root users, read-only containers, secrets.", "dependencies": ["Docker Containers::Image Optimization", "Security::Authentication"] },
+      { "name": "Monitoring", "description": "docker stats, cAdvisor, logging drivers.", "dependencies": ["Docker Containers::Security", "Monitoring and Observability::Prometheus"] }
+    ]
   },
   {
     "name": "Kubernetes",
-    "description": "An orchestration system for automating deployment, scaling, and management of containerized applications.",
-    "dependencies": ["Containers", "Docker", "DNS", "Load Balancer", "Linux"]
-  },
-  {
-    "name": "Nginx",
-    "description": "A high-performance web server and reverse proxy used for load balancing and caching.",
-    "dependencies": ["HTTP", "Linux", "TLS"]
-  },
-  {
-    "name": "Git",
-    "description": "A distributed version control system for tracking changes in source code."
-  },
-  {
-    "name": "Angular",
-    "description": "A TypeScript-based web application framework maintained by Google.",
-    "dependencies": ["HTTP", "JavaScript", "TypeScript"]
-  },
-  {
-    "name": "State Management",
-    "description": "Patterns for keeping UI state predictable across screens, forms, and asynchronous updates.",
-    "dependencies": ["Angular", "TypeScript"]
-  },
-  {
-    "name": "UI Components",
-    "description": "Reusable interface building blocks such as forms, lists, dialogs, and navigation.",
-    "dependencies": ["Angular", "TypeScript"]
-  },
-  {
-    "name": "Frontend Architecture",
-    "description": "How a frontend is structured into features, routing, state, APIs, and shared UI patterns.",
-    "dependencies": ["Angular", "State Management", "UI Components"]
-  },
-  {
-    "name": "ASP.NET Core",
-    "description": "A cross-platform framework for building modern cloud-based web applications with .NET.",
-    "dependencies": [".NET", "HTTP", "Linux"]
-  },
-  {
-    "name": "Entity Framework Core",
-    "description": "The primary ORM used in .NET applications to map domain models to relational databases.",
-    "dependencies": [".NET", "C#", "PostgreSQL"]
-  },
-  {
-    "name": "Authentication",
-    "description": "The mechanisms used to identify users and decide who is making a request.",
-    "dependencies": ["HTTP", "ASP.NET Core", "TLS"]
-  },
-  {
-    "name": "Authorization",
-    "description": "The rules that determine what an authenticated user is allowed to do.",
-    "dependencies": ["Authentication", "ASP.NET Core"]
-  },
-  {
-    "name": "Background Jobs",
-    "description": "Work that runs outside the request-response path, such as syncs, emails, and periodic processing.",
-    "dependencies": ["ASP.NET Core", ".NET"]
-  },
-  {
-    "name": "Redis",
-    "description": "An in-memory key-value store often used for caching and real-time analytics.",
-    "dependencies": ["Linux"]
-  },
-  {
-    "name": "Caching",
-    "description": "Reducing repeated work by storing and reusing computed or fetched results.",
-    "dependencies": ["HTTP", "Redis"]
-  },
-  {
-    "name": "ElasticSearch",
-    "description": "A distributed search and analytics engine commonly used for log and text analysis.",
-    "dependencies": ["Linux"]
-  },
-  {
-    "name": "Prometheus",
-    "description": "An open-source monitoring and alerting toolkit optimized for time-series data.",
-    "dependencies": ["HTTP", "Linux"]
-  },
-  {
-    "name": "Grafana",
-    "description": "An observability platform for visualizing metrics, logs, and traces.",
-    "dependencies": ["Prometheus"]
-  },
-  {
-    "name": "Distributed Tracing",
-    "description": "Following a single request across multiple services to understand latency and failures.",
-    "dependencies": ["HTTP", "Microservices"]
-  },
-  {
-    "name": "Terraform",
-    "description": "An infrastructure as code tool for provisioning and managing cloud resources declaratively.",
-    "dependencies": ["Cloud Infrastructure"]
-  },
-  {
-    "name": "Ansible",
-    "description": "An automation tool for configuration management, application deployment, and orchestration.",
-    "dependencies": ["Linux"]
-  },
-  {
-    "name": "OpenWrt",
-    "description": "A Linux-based open-source firmware for embedded devices, especially routers.",
-    "dependencies": ["Linux", "Networking Basics"]
-  },
-  {
-    "name": "Debian",
-    "description": "A stable and community-driven Linux distribution that serves as the base for many others.",
-    "dependencies": ["Linux"]
-  },
-  {
-    "name": "Ubuntu",
-    "description": "A Linux distribution based on Debian, popular for desktops, servers, and cloud deployments.",
-    "dependencies": ["Debian", "Linux"]
-  },
-  {
-    "name": "CentOS Stream",
-    "description": "A Linux distribution that sits between Fedora and Red Hat Enterprise Linux, serving as a rolling preview.",
-    "dependencies": ["Linux"]
-  },
-  {
-    "name": "Podman",
-    "description": "A daemonless container engine that is compatible with Docker CLI.",
-    "dependencies": ["Containers", "Linux"]
-  },
-  {
-    "name": "Container Registry",
-    "description": "A service for storing and distributing container images between build and runtime environments.",
-    "dependencies": ["Containers", "CI/CD"]
-  },
-  {
-    "name": "Vault",
-    "description": "A tool for securely storing and controlling access to secrets and sensitive data.",
-    "dependencies": ["Linux", "TLS"]
-  },
-  {
-    "name": "CI/CD",
-    "description": "A set of practices for continuous integration and continuous delivery of software.",
-    "dependencies": ["Git"]
-  },
-  {
-    "name": "Agile",
-    "description": "A methodology emphasizing iterative development, collaboration, and flexibility."
-  },
-  {
-    "name": "Scrum",
-    "description": "An agile framework for managing work with defined roles, events, and artifacts."
-  },
-  {
-    "name": "Kanban",
-    "description": "A workflow visualization method that uses boards to optimize throughput."
-  },
-  {
-    "name": "Microservices",
-    "description": "An architectural style where applications are composed of loosely coupled services.",
-    "dependencies": ["HTTP", "CI/CD", "Docker"]
-  },
-  {
-    "name": "Message Queue",
-    "description": "A backbone for asynchronous communication between services and background workers.",
-    "dependencies": ["Networking Basics", "Microservices"]
-  },
-  {
-    "name": "Event-Driven Systems",
-    "description": "Systems that react to emitted events instead of relying only on direct synchronous calls.",
-    "dependencies": ["Message Queue", "Microservices", "Background Jobs"]
-  },
-  {
-    "name": "Monolith",
-    "description": "An application design where all functionality is bundled into a single codebase."
-  },
-  {
-    "name": "Load Balancer",
-    "description": "A system that distributes network or application traffic across multiple servers.",
-    "dependencies": ["HTTP", "Networking Basics"]
-  },
-  {
-    "name": "Firewall",
-    "description": "A network security system that monitors and controls incoming and outgoing traffic.",
-    "dependencies": ["Networking Basics"]
-  },
-  {
-    "name": "DNS",
-    "description": "The Domain Name System, which resolves human-readable names into IP addresses.",
-    "dependencies": ["Networking Basics"]
-  },
-  {
-    "name": "TLS",
-    "description": "Transport Layer Security, a cryptographic protocol providing secure communication over a network.",
-    "dependencies": ["HTTP", "Networking Basics"]
-  },
-  {
-    "name": "REST API",
-    "description": "A style of HTTP API design centered around resources, verbs, and stateless communication.",
-    "dependencies": ["HTTP", "ASP.NET Core"]
-  },
-  {
-    "name": "API Design",
-    "description": "Designing APIs that are predictable, evolvable, and pleasant for clients to consume.",
-    "dependencies": ["HTTP", "REST API", "Authorization"]
-  },
-  {
-    "name": "Cloud Infrastructure",
-    "description": "Core hosted compute, networking, and managed services used to run modern applications.",
-    "dependencies": ["DNS", "Firewall", "Linux", "Networking Basics"]
-  },
-  {
-    "name": "Observability",
-    "description": "The overall practice of understanding system health through metrics, logs, and traces.",
-    "dependencies": ["Distributed Tracing", "ElasticSearch", "Grafana", "Prometheus"]
-  },
-  {
-    "name": "Secure Web App",
-    "description": "A web application that protects sessions, data, and operations through layered security basics.",
-    "dependencies": ["Authentication", "Authorization", "Full-stack Web App", "TLS", "Vault"]
-  },
-  {
-    "name": "Full-stack Web App",
-    "description": "A deployed product that combines a frontend, backend, data storage, and delivery infrastructure.",
-    "dependencies": [
-      "Angular",
-      "ASP.NET Core",
-      "API Design",
-      "CI/CD",
-      "Docker",
-      "Entity Framework Core",
-      "Frontend Architecture",
-      "Nginx",
-      "PostgreSQL",
-      "REST API",
-      "TLS"
+    "description": "Container orchestration with K8s for production workloads.",
+    "stages": [
+      { "name": "K8s Architecture", "description": "Control plane, nodes, etcd, API server.", "dependencies": ["Docker Containers::Container Basics"] },
+      { "name": "Pods and Containers", "description": "Pod spec, multi-container pods, init containers.", "dependencies": ["Kubernetes::K8s Architecture"] },
+      { "name": "Deployments", "description": "ReplicaSets, rolling updates, rollbacks.", "dependencies": ["Kubernetes::Pods and Containers", "CI/CD Pipelines::Deployment Strategies"] },
+      { "name": "Services and Networking", "description": "ClusterIP, NodePort, LoadBalancer, Ingress.", "dependencies": ["Kubernetes::Deployments", "Docker Containers::Docker Networking"] },
+      { "name": "ConfigMaps and Secrets", "description": "Configuration injection, sensitive data.", "dependencies": ["Kubernetes::Services and Networking", "Security::Secrets Management"] },
+      { "name": "Persistent Storage", "description": "PV, PVC, StorageClasses, StatefulSets.", "dependencies": ["Kubernetes::ConfigMaps and Secrets"] },
+      { "name": "Resource Limits", "description": "Requests, limits, QoS classes, node selectors.", "dependencies": ["Kubernetes::Persistent Storage", "Monitoring and Observability::Prometheus"] },
+      { "name": "Helm", "description": "Package manager for Kubernetes, helm charts.", "dependencies": ["Kubernetes::Resource Limits", "Infrastructure as Code::Terraform Basics"] },
+      { "name": "Service Mesh", "description": "Istio, Linkerd, traffic management, mTLS.", "dependencies": ["Kubernetes::Helm", "Security::Network Security"] },
+      { "name": "K8s Security", "description": "RBAC, network policies, pod security standards.", "dependencies": ["Kubernetes::Service Mesh", "Security::Authorization"] }
     ]
   },
   {
-    "name": "Scalable Web Platform",
-    "description": "A product stack that can handle growth using caching, queues, deployment automation, and runtime visibility.",
-    "dependencies": [
-      "Caching",
-      "Container Registry",
-      "Event-Driven Systems",
-      "Full-stack Web App",
-      "Kubernetes",
-      "Load Balancer",
-      "Observability"
+    "name": "CI/CD Pipelines",
+    "description": "Continuous Integration and Delivery automation.",
+    "stages": [
+      { "name": "CI/CD Concepts", "description": "Build, test, deploy pipelines.", "dependencies": ["Git Version Control::GitHub Actions"] },
+      { "name": "Jenkins", "description": "Jenkinsfile, pipelines, agents, plugins.", "dependencies": ["CI/CD Pipelines::CI/CD Concepts"] },
+      { "name": "GitHub Actions", "description": "Workflows, jobs, steps, marketplace actions.", "dependencies": ["CI/CD Pipelines::Jenkins", "Git Version Control::GitHub Actions"] },
+      { "name": "GitLab CI", "description": ".gitlab-ci.yml, runners, artifacts.", "dependencies": ["CI/CD Pipelines::GitHub Actions"] },
+      { "name": "Automated Testing", "description": "Unit tests, integration tests, test reports.", "dependencies": ["CI/CD Pipelines::GitLab CI"] },
+      { "name": "Build Optimization", "description": "Caching, parallel jobs, artifact reuse.", "dependencies": ["CI/CD Pipelines::Automated Testing"] },
+      { "name": "Artifact Management", "description": "Nexus, Artifactory, package registries.", "dependencies": ["CI/CD Pipelines::Build Optimization"] },
+      { "name": "Deployment Strategies", "description": "Blue-green, canary, rolling deploys.", "dependencies": ["CI/CD Pipelines::Artifact Management", "Kubernetes::Deployments"] },
+      { "name": "Infrastructure as Code", "description": "Pipeline-driven infrastructure provisioning.", "dependencies": ["CI/CD Pipelines::Deployment Strategies", "Infrastructure as Code::Terraform Modules"] },
+      { "name": "Monitoring CI", "description": "Pipeline metrics, flaky test detection.", "dependencies": ["CI/CD Pipelines::Infrastructure as Code", "Monitoring and Observability::Grafana"] }
     ]
   },
   {
-    "name": "Platform Operations",
-    "description": "The practical work of shipping, observing, and maintaining applications in real environments.",
-    "dependencies": [
-      "Ansible",
-      "Cloud Infrastructure",
-      "Kubernetes",
-      "Observability",
-      "Scalable Web Platform",
-      "Terraform",
-      "Vault"
+    "name": "Infrastructure as Code",
+    "description": "Managing infrastructure with code using Terraform and more.",
+    "stages": [
+      { "name": "IaC Concepts", "description": "Declarative vs imperative, idempotency.", "dependencies": ["Linux Fundamentals::Shell Scripting"] },
+      { "name": "Terraform Basics", "description": "Providers, resources, data sources, state.", "dependencies": ["Infrastructure as Code::IaC Concepts", "Cloud Computing::AWS Basics"] },
+      { "name": "Terraform Modules", "description": "Reusable code, module composition.", "dependencies": ["Infrastructure as Code::Terraform Basics"] },
+      { "name": "Variables and Outputs", "description": "Input variables, output values, sensitive data.", "dependencies": ["Infrastructure as Code::Terraform Modules"] },
+      { "name": "State Management", "description": "Remote state, locking, workspaces.", "dependencies": ["Infrastructure as Code::Variables and Outputs"] },
+      { "name": "Ansible Fundamentals", "description": "Playbooks, inventory, ad-hoc commands.", "dependencies": ["Infrastructure IaC::State Management", "Linux Fundamentals::Systemd"] },
+      { "name": "Ansible Roles", "description": "Role structure, Galaxy, best practices.", "dependencies": ["Infrastructure as Code::Ansible Fundamentals"] },
+      { "name": "Pulumi", "description": "Infrastructure as actual code (Python, TS).", "dependencies": ["Infrastructure as Code::Ansible Roles", "Cloud Computing::Serverless"] },
+      { "name": "Crossplane", "description": "Kubernetes-based IaC for any cloud.", "dependencies": ["Infrastructure as Code::Pulumi", "Kubernetes::Helm"] },
+      { "name": "GitOps", "description": "ArgoCD, Flux, declarative infrastructure.", "dependencies": ["Infrastructure as Code::Crossplane", "Git Version Control::GitFlow Workflow"] }
     ]
   },
   {
-    "name": "Developer Platform",
-    "description": "An internal platform that standardizes build, delivery, security, and runtime patterns for teams.",
-    "dependencies": [
-      "CI/CD",
-      "Container Registry",
-      "Kubernetes",
-      "Platform Operations",
-      "Scalable Web Platform",
-      "Vault"
+    "name": "Cloud Computing",
+    "description": "Major cloud providers and their core services.",
+    "stages": [
+      { "name": "Cloud Models", "description": "IaaS, PaaS, SaaS, public vs private.", "dependencies": ["Linux Fundamentals::Networking Basics"] },
+      { "name": "AWS Basics", "description": "EC2, S3, IAM, Regions, Availability Zones.", "dependencies": ["Cloud Computing::Cloud Models"] },
+      { "name": "AWS Networking", "description": "VPC, subnetting, security groups, Route53.", "dependencies": ["Cloud Computing::AWS Basics", "Networking::TCP/IP"] },
+      { "name": "AWS Storage", "description": "EBS, EFS, S3 classes, Glacier.", "dependencies": ["Cloud Computing::AWS Networking"] },
+      { "name": "Azure Basics", "description": "Virtual machines, storage, resource groups.", "dependencies": ["Cloud Computing::AWS Storage"] },
+      { "name": "GCP Basics", "description": "Compute Engine, Cloud Storage, IAM.", "dependencies": ["Cloud Computing::Azure Basics"] },
+      { "name": "Serverless", "description": "Lambda, Cloud Functions, Azure Functions.", "dependencies": ["Cloud Computing::GCP Basics", "Docker Containers::Running Containers"] },
+      { "name": "Cloud Security", "description": "IAM best practices, encryption, compliance.", "dependencies": ["Cloud Computing::Serverless", "Security::Authorization"] },
+      { "name": "Cost Optimization", "description": "Reserved instances, spot instances, budgets.", "dependencies": ["Cloud Computing::Cloud Security"] },
+      { "name": "Multi-Cloud", "description": "Multi-cloud strategies, avoiding lock-in.", "dependencies": ["Cloud Computing::Cost Optimization", "Kubernetes::K8s Architecture"] }
+    ]
+  },
+  {
+    "name": "Networking",
+    "description": "Computer networking fundamentals for DevOps.",
+    "stages": [
+      { "name": "OSI Model", "description": "Seven layers of network communication.", "dependencies": ["Linux Fundamentals::Networking Basics"] },
+      { "name": "TCP/IP", "description": "Protocol stack, IP addressing, subnets.", "dependencies": ["Networking::OSI Model"] },
+      { "name": "DNS", "description": "Domain name resolution, records, resolvers.", "dependencies": ["Networking::TCP/IP"] },
+      { "name": "HTTP/HTTPS", "description": "Web protocols, SSL/TLS, certificates.", "dependencies": ["Networking::DNS"] },
+      { "name": "Load Balancing", "description": "HAProxy, nginx, cloud LBs, algorithms.", "dependencies": ["Networking::HTTP/HTTPS", "Cloud Computing::AWS Networking"] },
+      { "name": "Firewalls", "description": "iptables, ufw, security groups, WAF.", "dependencies": ["Networking::Load Balancing", "Security::Network Security"] },
+      { "name": "VPN", "description": "Tunneling, WireGuard, OpenVPN, site-to-site.", "dependencies": ["Networking::Firewalls"] },
+      { "name": "Proxy Servers", "description": "Forward/reverse proxies, caching.", "dependencies": ["Networking::VPN"] },
+      { "name": "Network Monitoring", "description": "tcpdump, Wireshark, Prometheus blackbox.", "dependencies": ["Networking::Proxy Servers", "Monitoring and Observability::Prometheus"] },
+      { "name": "CDN", "description": "Content delivery networks, caching strategies.", "dependencies": ["Networking::Network Monitoring", "Cloud Computing::Cloud Models"] }
+    ]
+  },
+  {
+    "name": "Monitoring and Observability",
+    "description": "Application and infrastructure monitoring practices.",
+    "stages": [
+      { "name": "Observability", "description": "Metrics, logs, traces - the three pillars.", "dependencies": ["Linux Fundamentals::Logging"] },
+      { "name": "Prometheus", "description": "Metrics collection, PromQL, exporters.", "dependencies": ["Monitoring and Observability::Observability"] },
+      { "name": "Grafana", "description": "Visualization, dashboards, alerting.", "dependencies": ["Monitoring and Observability::Prometheus"] },
+      { "name": "Logging", "description": "ELK stack, Loki, structured logging.", "dependencies": ["Monitoring and Observability::Grafana", "Linux Fundamentals::Logging"] },
+      { "name": "Distributed Tracing", "description": "Jaeger, Zipkin, OpenTelemetry.", "dependencies": ["Monitoring and Observability::Logging"] },
+      { "name": "Alerting", "description": "Alertmanager, PagerDuty, incident response.", "dependencies": ["Monitoring and Observability::Distributed Tracing"] },
+      { "name": "SLOs and SLIs", "description": "Service level objectives and indicators.", "dependencies": ["Monitoring and Observability::Alerting"] },
+      { "name": "APM", "description": "Application performance monitoring tools.", "dependencies": ["Monitoring and Observability::SLOs and SLIs"] },
+      { "name": "Uptime Monitoring", "description": "Health checks, synthetic monitoring.", "dependencies": ["Monitoring and Observability::APM"] },
+      { "name": "Incident Management", "description": "Postmortems, blameless reviews, runbooks.", "dependencies": ["Monitoring and Observability::Uptime Monitoring", "Security::Incident Response"] }
+    ]
+  },
+  {
+    "name": "Security",
+    "description": "Security practices for DevOps and cloud environments.",
+    "stages": [
+      { "name": "Security Fundamentals", "description": "CIA triad, threat modeling, OWASP.", "dependencies": ["Linux Fundamentals::Users and Permissions"] },
+      { "name": "Authentication", "description": "OAuth, OIDC, SAML, MFA, JWT.", "dependencies": ["Security::Security Fundamentals"] },
+      { "name": "Authorization", "description": "RBAC, ABAC, policy enforcement.", "dependencies": ["Security::Authentication"] },
+      { "name": "Secrets Management", "description": "Vault, AWS Secrets Manager, env vars.", "dependencies": ["Security::Authorization"] },
+      { "name": "Container Security", "description": "Image scanning, runtime security, rootless.", "dependencies": ["Security::Secrets Management", "Docker Containers::Security"] },
+      { "name": "Network Security", "description": "Zero-trust, microsegmentation, encryption.", "dependencies": ["Security::Container Security", "Networking::Firewalls"] },
+      { "name": "Compliance", "description": "SOC2, GDPR, audit trails.", "dependencies": ["Security::Network Security"] },
+      { "name": "SAST/DAST", "description": "Static and dynamic application security testing.", "dependencies": ["Security::Compliance", "CI/CD Pipelines::Automated Testing"] },
+      { "name": "Supply Chain Security", "description": "SBOM, sigstore, dependency scanning.", "dependencies": ["Security::SAST/DAST", "Git Version Control::GitHub Actions"] },
+      { "name": "Incident Response", "description": "Detection, containment, recovery, forensics.", "dependencies": ["Security::Supply Chain Security", "Monitoring and Observability::Incident Management"] }
     ]
   }
 ]

@@ -67,20 +67,29 @@
           <button
             type="button"
             class="rounded-xl px-3 py-2 font-medium transition"
-            [class.bg-slate-700]="unrelatedVisibilityMode === 'dim'"
-            [class.text-white]="unrelatedVisibilityMode === 'dim'"
-            [class.text-slate-300]="unrelatedVisibilityMode !== 'dim'"
-            (click)="setUnrelatedVisibilityMode('dim')">
-            Dim unrelated
+            [class.bg-slate-700]="graphViewMode === 'full'"
+            [class.text-white]="graphViewMode === 'full'"
+            [class.text-slate-300]="graphViewMode !== 'full'"
+            (click)="setGraphViewMode('full')">
+            Show all
           </button>
           <button
             type="button"
             class="rounded-xl px-3 py-2 font-medium transition"
-            [class.bg-slate-700]="unrelatedVisibilityMode === 'hide'"
-            [class.text-white]="unrelatedVisibilityMode === 'hide'"
-            [class.text-slate-300]="unrelatedVisibilityMode !== 'hide'"
-            (click)="setUnrelatedVisibilityMode('hide')">
-            Hide unrelated
+            [class.bg-slate-700]="graphViewMode === 'journey'"
+            [class.text-white]="graphViewMode === 'journey'"
+            [class.text-slate-300]="graphViewMode !== 'journey'"
+            (click)="setGraphViewMode('journey')">
+            Journey
+          </button>
+          <button
+            type="button"
+            class="rounded-xl px-3 py-2 font-medium transition"
+            [class.bg-slate-700]="graphViewMode === 'direct'"
+            [class.text-white]="graphViewMode === 'direct'"
+            [class.text-slate-300]="graphViewMode !== 'direct'"
+            (click)="setGraphViewMode('direct')">
+            Direct
           </button>
         </div>
 
@@ -91,7 +100,7 @@
           {{ isGraphFullscreen ? 'Exit fullscreen' : 'Fullscreen' }}
         </button>
 
-        @if (selectedConcept) {
+        @if (selectedStage) {
           <button
             type="button"
             class="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-xs font-medium text-slate-200 transition hover:bg-white/10"
@@ -101,15 +110,15 @@
         }
 
         <div class="rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300">
-          <div>{{ concepts.length }} concepts</div>
+          <div>{{ stages.length }} stages</div>
           <div>
-            {{ graphViewMode === 'direct' ? 'Focused on direct concept links' : (graphViewMode === 'journey' ? 'Focused on the selected journey' : (selectedConcept ? 'Selected concept highlighted' : 'Select a concept to inspect it')) }}
+            {{ graphViewMode === 'direct' ? 'Focused on direct stage links' : (graphViewMode === 'journey' ? 'Focused on the selected journey' : (selectedStage ? 'Selected stage highlighted' : 'Select a stage to inspect it')) }}
           </div>
         </div>
 
         <div class="rounded-2xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-slate-300">
-          <div class="text-emerald-300">Green: concept done</div>
-          <div class="text-amber-300">Amber: concept in progress</div>
+          <div class="text-emerald-300">Green: stage done</div>
+          <div class="text-amber-300">Amber: stage in progress</div>
           <div class="text-slate-400">Slate: untouched</div>
         </div>
       </div>
@@ -117,12 +126,11 @@
 
     <div class="min-h-0 flex-1">
       <app-concept-graph
-        [concepts]="concepts"
-        [selectedConceptId]="selectedConceptId"
-        [progressById]="progressById"
+        [stages]="stages"
+        [selectedStageId]="selectedStageId"
+        [progressByStageId]="progressByStageId"
         [viewMode]="graphViewMode"
-        [unrelatedVisibilityMode]="unrelatedVisibilityMode"
-        (conceptSelected)="openConcept($event)"
+        (stageSelected)="openStage($event)"
         (focusCleared)="clearFocusedConcept()" />
     </div>
   </section>
@@ -132,14 +140,14 @@
       <div class="mb-5">
         <p class="text-xs font-semibold uppercase tracking-[0.18em] text-fuchsia-600">Learner view</p>
         <h2 class="mt-2 text-2xl font-semibold text-slate-950">
-          {{ selectedConcept?.name || 'Select a concept' }}
+          {{ selectedStage?.name || 'Select a stage' }}
         </h2>
         <p class="mt-2 text-sm text-slate-500">
-          {{ selectedConcept?.description || 'Pick a concept node in the graph to see its atomic stages and progress path.' }}
+          {{ selectedStage?.description || 'Pick a stage node in the graph to see its atomic prerequisites and progress.' }}
         </p>
       </div>
 
-      @if (selectedConcept) {
+      @if (selectedStage) {
         <div class="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
           <div class="grid grid-cols-3 gap-3">
             <div class="rounded-2xl border border-emerald-100 bg-emerald-50 px-3 py-3">
@@ -156,81 +164,75 @@
             </div>
           </div>
 
-          <div class="rounded-2xl border border-slate-200/80 bg-white p-4">
-            <div class="mb-3 flex items-center justify-between gap-3">
+          @if (selectedStage) {
+          <div class="rounded-2xl border border-violet-100 bg-gradient-to-br from-violet-50 via-white to-violet-50 p-4">
+            <div class="text-sm font-medium text-violet-700">Prerequisites</div>
+          </div>
+
+          <div class="mt-4 space-y-3">
+            @if (stagePrerequisites) {
+              @for (dependency of stagePrerequisites.orderedPrerequisites; track dependency.id; let index = $index) {
+                <div class="rounded-xl border border-slate-200 bg-white px-3 py-3 text-left">
+                  <div class="flex items-start justify-between gap-3">
+                    <div>
+                      <div class="text-xs uppercase tracking-[0.18em] text-violet-600">Step {{ index + 1 }}</div>
+                      <div class="mt-1 font-medium text-slate-900">{{ dependency.name }}</div>
+                      <div class="mt-1 text-xs text-slate-500">{{ dependency.conceptName }}</div>
+                    </div>
+
+                    <span class="rounded-full px-2 py-1 text-xs font-semibold" [ngClass]="getStatusClasses(getStageStatus(dependency.id))">
+                      {{ getStatusLabel(getStageStatus(dependency.id)) }}
+                    </span>
+                  </div>
+                </div>
+              }
+
+              @if (!stagePrerequisites.orderedPrerequisites.length) {
+                <p class="rounded-xl border border-dashed border-slate-300 px-3 py-4 text-sm text-slate-500">
+                  This stage is ready immediately. No prerequisite stages are required.
+                </p>
+              }
+            } @else {
+              <p class="rounded-xl border border-dashed border-slate-300 px-3 py-4 text-sm text-slate-500">
+                Select a stage to inspect its computed path.
+              </p>
+            }
+          </div>
+
+          <div class="mt-6 rounded-2xl border border-fuchsia-100 bg-gradient-to-br from-fuchsia-50 via-white to-cyan-50 p-4">
+            <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div>
-                <h3 class="text-lg font-semibold text-slate-900">Stages inside this concept</h3>
-                <p class="text-sm text-slate-500">Pick the atomic stage you want to inspect or complete next.</p>
+                <div class="text-sm font-medium text-slate-700">Selected stage</div>
+                <div class="mt-1 text-lg font-semibold text-slate-950">{{ selectedStage.name }}</div>
+                <p class="mt-1 text-sm text-slate-500">{{ selectedStage.description || 'This stage has no description yet.' }}</p>
               </div>
-              <span class="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-                {{ selectedConcept.stages.length }} total
+
+              <span class="rounded-full px-3 py-1 text-sm font-semibold" [ngClass]="getStatusClasses(getSelectedStageStatus())">
+                {{ getStatusLabel(getSelectedStageStatus()) }}
               </span>
             </div>
 
-            <div class="space-y-2">
-              @for (stage of selectedConcept.stages; track trackStage($index, stage)) {
-                <button
-                  type="button"
-                  class="w-full rounded-xl border px-3 py-3 text-left transition"
-                  [class.border-violet-500]="selectedStage?.id === stage.id"
-                  [class.bg-violet-50]="selectedStage?.id === stage.id"
-                  [class.border-slate-200]="selectedStage?.id !== stage.id"
-                  (click)="selectStage(stage.id)">
-                  <div class="flex items-start justify-between gap-3">
-                    <div>
-                      <div class="font-medium text-slate-900">{{ stage.name }}</div>
-                      <p class="mt-1 text-sm text-slate-500">
-                        {{ stage.description || 'No description yet.' }}
-                      </p>
-                      <div class="mt-2 text-xs text-slate-400">
-                        {{ stage.dependencies.length }} direct dependency{{ stage.dependencies.length === 1 ? '' : 's' }}
-                      </div>
-                    </div>
-
-                    <span class="rounded-full px-3 py-1 text-xs font-semibold" [ngClass]="getStatusClasses(getStageStatus(stage.id))">
-                      {{ getStatusLabel(getStageStatus(stage.id)) }}
-                    </span>
-                  </div>
-                </button>
-              }
+            <div class="mt-4 flex flex-wrap gap-3">
+              <p-button
+                (onClick)="markSelectedStage('in_progress')"
+                label="Mark in progress"
+                size="small"
+                severity="contrast"
+                [outlined]="getSelectedStageStatus() !== 'in_progress'" />
+              <p-button
+                (onClick)="markSelectedStage('done')"
+                label="Mark done"
+                size="small"
+                severity="success"
+                [disabled]="!canCompleteStage(selectedStage) && getSelectedStageStatus() !== 'done'" />
+              <p-button
+                (onClick)="resetSelectedStage()"
+                label="Reset"
+                size="small"
+                severity="secondary"
+                [outlined]="true" />
             </div>
           </div>
-
-          @if (selectedStage) {
-            <div class="rounded-2xl border border-fuchsia-100 bg-gradient-to-br from-fuchsia-50 via-white to-cyan-50 p-4">
-              <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div>
-                  <div class="text-sm font-medium text-slate-700">Selected stage</div>
-                  <div class="mt-1 text-lg font-semibold text-slate-950">{{ selectedStage.name }}</div>
-                  <p class="mt-1 text-sm text-slate-500">{{ selectedStage.description || 'This stage has no description yet.' }}</p>
-                </div>
-
-                <span class="rounded-full px-3 py-1 text-sm font-semibold" [ngClass]="getStatusClasses(getSelectedStageStatus())">
-                  {{ getStatusLabel(getSelectedStageStatus()) }}
-                </span>
-              </div>
-
-              <div class="mt-4 flex flex-wrap gap-3">
-                <p-button
-                  (onClick)="markSelectedStage('in_progress')"
-                  label="Mark in progress"
-                  size="small"
-                  severity="contrast"
-                  [outlined]="getSelectedStageStatus() !== 'in_progress'" />
-                <p-button
-                  (onClick)="markSelectedStage('done')"
-                  label="Mark done"
-                  size="small"
-                  severity="success"
-                  [disabled]="!canCompleteStage(selectedStage) && getSelectedStageStatus() !== 'done'" />
-                <p-button
-                  (onClick)="resetSelectedStage()"
-                  label="Reset"
-                  size="small"
-                  severity="secondary"
-                  [outlined]="true" />
-              </div>
-            </div>
 
             @if (errorMessage) {
               <p class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

@@ -5,31 +5,30 @@ set -euo pipefail
 api="http://localhost:8080/api/concepts"
 admin_key="${ADMIN_KEY:-dev-admin-key}"
 
-generated_concepts_json=$(mktemp)
-combined_concepts_json=$(mktemp)
 normalized_concepts_json=$(mktemp)
-trap 'rm -f "$generated_concepts_json" "$combined_concepts_json" "$normalized_concepts_json"' EXIT
+trap 'rm -f "$normalized_concepts_json"' EXIT
 
-node load-test-concepts.mjs > "$generated_concepts_json"
-jq -s 'add' concept.json "$generated_concepts_json" > "$combined_concepts_json"
-node normalize-concepts.mjs concept.json "$generated_concepts_json" > "$normalized_concepts_json"
+node normalize-concepts.mjs concept.json > "$normalized_concepts_json"
 
-concepts_json=$(curl -s "$api")
+echo "Deleting all existing concepts..."
+curl -s -X DELETE "$api/all" \
+  -H "X-Admin-Key: $admin_key" \
+  || true
 
+echo "Creating concepts..."
 jq -c '.[]' "$normalized_concepts_json" | while read -r concept; do
   payload=$(jq '{name, description}' <<< "$concept")
   concept_name=$(jq -r '.name' <<< "$concept")
 
-  if jq -e --arg name "$concept_name" '.[] | select(.name == $name)' <<< "$concepts_json" > /dev/null; then
-    continue
-  fi
-
-  curl -v -X POST "$api" \
+  curl -s -X POST "$api" \
     -H "X-Admin-Key: $admin_key" \
     -H "Content-Type: application/json" \
-    -d "$payload"
+    -d "$payload" > /dev/null
+  
+  echo "Created concept: $concept_name"
 done
 
+echo "Creating stages..."
 concepts_json=$(curl -s "$api")
 
 jq -c '.[]' "$normalized_concepts_json" | while read -r concept; do
@@ -41,22 +40,19 @@ jq -c '.[]' "$normalized_concepts_json" | while read -r concept; do
     continue
   fi
 
-  existing_stages=$(jq -c --arg name "$concept_name" '.[] | select(.name == $name) | .stages' <<< "$concepts_json")
-
   jq -c '.stages[]' <<< "$concept" | while read -r stage; do
     stage_name=$(jq -r '.name' <<< "$stage")
-
-    if jq -e --arg name "$stage_name" '.[] | select(.name == $name)' <<< "$existing_stages" > /dev/null; then
-      continue
-    fi
 
     curl -s -X POST "$api/$concept_id/stages" \
       -H "X-Admin-Key: $admin_key" \
       -H "Content-Type: application/json" \
       -d "$(jq '{name, description}' <<< "$stage")" > /dev/null
+    
+    echo "Created stage: $concept_name / $stage_name"
   done
 done
 
+echo "Creating dependencies..."
 concepts_json=$(curl -s "$api")
 
 jq -c '.[]' "$normalized_concepts_json" | while read -r concept; do
@@ -85,6 +81,10 @@ jq -c '.[]' "$normalized_concepts_json" | while read -r concept; do
         -H "X-Admin-Key: $admin_key" \
         -H "Content-Type: application/json" \
         -d '{}' > /dev/null
+      
+      echo "Linked: $dependency_concept / $dependency_stage -> $concept_name / $stage_name"
     done
   done
 done
+
+echo "Hydration complete!"

@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import cytoscape, { Core, ElementDefinition } from 'cytoscape';
 import dagre from 'cytoscape-dagre';
-import { Concept } from '@models/concept.model';
+import { ConceptStage } from '@models/concept.model';
 import { LearnerProgressStatus } from './learner-progress.service';
 
 cytoscape.use(dagre);
@@ -25,13 +25,12 @@ cytoscape.use(dagre);
   styleUrl: './concept-graph.component.css',
 })
 export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestroy {
-  @Input() concepts: Concept[] = [];
-  @Input() selectedConceptId: number | null = null;
-  @Input() progressById: Record<number, LearnerProgressStatus> = {};
+  @Input() stages: ConceptStage[] = [];
+  @Input() selectedStageId: number | null = null;
+  @Input() progressByStageId: Record<number, LearnerProgressStatus> = {};
   @Input() viewMode: 'full' | 'journey' | 'direct' = 'full';
-  @Input() unrelatedVisibilityMode: 'dim' | 'hide' = 'dim';
 
-  @Output() conceptSelected = new EventEmitter<number>();
+  @Output() stageSelected = new EventEmitter<number>();
   @Output() focusCleared = new EventEmitter<void>();
 
   @ViewChild('graphContainer') private graphContainer?: ElementRef<HTMLDivElement>;
@@ -49,18 +48,18 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
       return;
     }
 
-    if (changes['viewMode'] || changes['unrelatedVisibilityMode']) {
+    if (changes['viewMode']) {
       this.renderGraph(false);
       return;
     }
 
-    if (changes['concepts'] || changes['progressById']) {
+    if (changes['stages'] || changes['progressByStageId']) {
       const shouldPreserveViewport = this.hasFitGraph;
       this.renderGraph(shouldPreserveViewport);
       return;
     }
 
-    if (changes['selectedConceptId']) {
+    if (changes['selectedStageId']) {
       this.updateSelection();
     }
   }
@@ -214,14 +213,32 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
             'target-arrow-color': '#fdba74',
           },
         },
+        {
+          selector: '.concept-parent',
+          style: {
+            'background-color': 'rgba(30, 58, 95, 0.4)',
+            'border-width': 2,
+            'border-color': '#3b82f6',
+            'border-style': 'dashed',
+            'text-valign': 'top',
+            'text-halign': 'center',
+            'font-size': '14px',
+            'font-weight': 700,
+            'color': '#bfdbfe',
+            'text-margin-y': -8,
+            'text-background-color': '#1e3a5f',
+            'text-background-opacity': 0.9,
+            'text-background-padding': '4px',
+          },
+        },
       ],
       layout: this.buildLayoutOptions(),
     });
 
     this.graph.on('tap', 'node', event => {
-      const conceptId = Number(event.target.data('id'));
-      if (!Number.isNaN(conceptId)) {
-        this.conceptSelected.emit(conceptId);
+      const stageId = Number(event.target.data('id'));
+      if (!Number.isNaN(stageId)) {
+        this.stageSelected.emit(stageId);
       }
     });
 
@@ -285,11 +302,11 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
     this.graph.edges().removeClass('is-descendant-edge');
     this.graph.edges().removeClass('is-dimmed');
 
-    if (this.selectedConceptId === null) {
+    if (this.selectedStageId === null) {
       return;
     }
 
-    const selectedNode = this.graph.getElementById(this.selectedConceptId.toString());
+    const selectedNode = this.graph.getElementById(this.selectedStageId.toString());
     if (selectedNode.empty()) {
       return;
     }
@@ -306,91 +323,96 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
     childEdges.addClass('is-child-edge');
     childNodes.addClass('is-child-node');
 
-    const fullParentTrail = selectedNode.predecessors();
+const fullParentTrail = selectedNode.predecessors();
     const fullChildTrail = selectedNode.successors();
     fullParentTrail.nodes().addClass('is-ancestor-node');
     fullParentTrail.edges().addClass('is-ancestor-edge');
-    fullChildTrail.nodes().addClass('is-descendant-node');
+fullChildTrail.nodes().addClass('is-descendant-node');
     fullChildTrail.edges().addClass('is-descendant-edge');
-
-    const journeyNodes = selectedNode
-      .union(fullParentTrail.nodes())
-      .union(fullChildTrail.nodes());
-    const journeyEdges = fullParentTrail.edges().union(fullChildTrail.edges());
-
-    if (this.viewMode === 'full') {
-      this.graph.nodes().not(journeyNodes).addClass('is-dimmed');
-      this.graph.edges().not(journeyEdges).addClass('is-dimmed');
-    }
   }
 
   private buildElements(): ElementDefinition[] {
-    const visibleConcepts = this.getVisibleConcepts();
-    const visibleConceptIds = new Set(visibleConcepts.map(concept => concept.id));
+    const visibleStages = this.getVisibleStages();
+    const visibleStageIds = new Set(visibleStages.map(stage => stage.id));
+    const conceptIds = new Set(visibleStages.map(stage => stage.conceptId));
 
-    const nodes = visibleConcepts.map(concept => ({
+    const conceptIdToName = visibleStages.reduce<Record<number, string>>((acc, stage) => {
+      acc[stage.conceptId] = stage.conceptName;
+      return acc;
+    }, {});
+
+    const conceptNodes = Array.from(conceptIds).map(conceptId => ({
       data: {
-        id: concept.id.toString(),
-        label: concept.name,
+        id: `concept-${conceptId}`,
+        label: conceptIdToName[conceptId] || `Concept ${conceptId}`,
       },
-      classes: this.getNodeClasses(concept.id),
+      classes: 'concept-parent',
     }));
 
-    const edges = visibleConcepts.flatMap(concept =>
-      concept.dependencies
-        .filter(dependency => visibleConceptIds.has(dependency.id) && this.shouldShowEdge(concept.id, dependency.id))
+    const stageNodes = visibleStages.map(stage => ({
+      data: {
+        id: stage.id.toString(),
+        parent: `concept-${stage.conceptId}`,
+        label: stage.name,
+      },
+      classes: this.getNodeClasses(stage.id),
+    }));
+
+    const edges = visibleStages.flatMap(stage =>
+      stage.dependencies
+        .filter(dependency => visibleStageIds.has(dependency.id) && this.shouldShowEdge(stage.id, dependency.id))
         .map(dependency => ({
-        data: {
-          id: `${dependency.id}-${concept.id}`,
-          source: dependency.id.toString(),
-          target: concept.id.toString(),
-        },
+          data: {
+            id: `${dependency.id}-${stage.id}`,
+            source: dependency.id.toString(),
+            target: stage.id.toString(),
+          },
         })),
     );
 
-    return [...nodes, ...edges];
+    return [...conceptNodes, ...stageNodes, ...edges];
   }
 
-  private getVisibleConcepts(): Concept[] {
-    if (this.selectedConceptId === null) {
-      return this.concepts;
+  private getVisibleStages(): ConceptStage[] {
+    if (this.selectedStageId === null) {
+      return this.stages;
     }
 
-    if (this.viewMode === 'full' && this.unrelatedVisibilityMode !== 'hide') {
-      return this.concepts;
+    if (this.viewMode === 'full') {
+      return this.stages;
     }
 
-    const visibleIds = this.getJourneyConceptIds();
+    const visibleIds = this.getJourneyStageIds();
     if (visibleIds.size === 0) {
-      return this.concepts;
+      return this.stages;
     }
 
-    return this.concepts.filter(concept => visibleIds.has(concept.id));
+    return this.stages.filter(stage => visibleIds.has(stage.id));
   }
 
-  private shouldShowEdge(conceptId: number, dependencyId: number): boolean {
-    if (this.selectedConceptId === null) {
+  private shouldShowEdge(stageId: number, dependencyId: number): boolean {
+    if (this.selectedStageId === null) {
       return true;
     }
 
-    if (this.viewMode === 'full' && this.unrelatedVisibilityMode !== 'hide') {
+    if (this.viewMode === 'full') {
       return true;
     }
 
-    const journeyIds = this.getJourneyConceptIds();
-    if (!journeyIds.has(conceptId) || !journeyIds.has(dependencyId)) {
+    const journeyIds = this.getJourneyStageIds();
+    if (!journeyIds.has(stageId) || !journeyIds.has(dependencyId)) {
       return false;
     }
 
     if (this.viewMode === 'direct') {
-      return conceptId === this.selectedConceptId || dependencyId === this.selectedConceptId;
+      return stageId === this.selectedStageId || dependencyId === this.selectedStageId;
     }
 
     return true;
   }
 
-  private getNodeClasses(conceptId: number): string {
-    const status = this.progressById[conceptId] ?? 'not_started';
+  private getNodeClasses(stageId: number): string {
+    const status = this.progressByStageId[stageId] ?? 'not_started';
     switch (status) {
       case 'done':
         return 'status-done';
@@ -412,39 +434,39 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
     } as const;
   }
 
-  private getJourneyConceptIds(): Set<number> {
-    if (this.selectedConceptId === null) {
+  private getJourneyStageIds(): Set<number> {
+    if (this.selectedStageId === null) {
       return new Set();
     }
 
-    const selectedConcept = this.concepts.find(concept => concept.id === this.selectedConceptId);
-    if (!selectedConcept) {
+    const selectedStage = this.stages.find(stage => stage.id === this.selectedStageId);
+    if (!selectedStage) {
       return new Set();
     }
 
     if (this.viewMode === 'direct') {
-      const visibleIds = new Set<number>([selectedConcept.id]);
+      const visibleIds = new Set<number>([selectedStage.id]);
 
-      selectedConcept.dependencies.forEach(dependency => {
+      selectedStage.dependencies.forEach(dependency => {
         visibleIds.add(dependency.id);
       });
 
-      this.concepts
-        .filter(concept => concept.dependencies.some(dependency => dependency.id === selectedConcept.id))
-        .forEach(concept => {
-          visibleIds.add(concept.id);
+      this.stages
+        .filter(stage => stage.dependencies.some(dependency => dependency.id === selectedStage.id))
+        .forEach(stage => {
+          visibleIds.add(stage.id);
         });
 
       return visibleIds;
     }
 
     if (!this.graph) {
-      return new Set([selectedConcept.id]);
+      return new Set([selectedStage.id]);
     }
 
-    const selectedNode = this.graph.getElementById(this.selectedConceptId.toString());
+    const selectedNode = this.graph.getElementById(this.selectedStageId.toString());
     if (selectedNode.empty()) {
-      return new Set([selectedConcept.id]);
+      return new Set([selectedStage.id]);
     }
 
     const journeyNodes = selectedNode

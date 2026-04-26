@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments';
 import {
   Concept,
+  ConceptStage,
   ConceptPrerequisites,
   ConceptWriteModel,
   StagePrerequisites,
@@ -27,6 +28,10 @@ export class ConceptsApiService {
 
   getStagePrerequisites(stageId: number): Observable<StagePrerequisites> {
     return this.http.get<StagePrerequisites>(`${environment.apiUrl}/api/stages/${stageId}/prerequisites`);
+  }
+
+  getStageGraph(): Observable<ConceptStage[]> {
+    return this.http.get<ConceptStage[]>(`${environment.apiUrl}/api/stages/graph`);
   }
 
   createConcept(payload: ConceptWriteModel, adminKey: string): Observable<Concept> {

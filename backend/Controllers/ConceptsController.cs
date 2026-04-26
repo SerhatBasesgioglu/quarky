@@ -26,6 +26,27 @@ public class ConceptsController : ControllerBase
         return concepts.Select(MapConceptSummary).ToList();
     }
 
+    [HttpPost("reset")]
+    public async Task<ActionResult> DeleteAllConcepts()
+    {
+        var authResult = RequireAdminKey();
+        if (authResult is not null)
+        {
+            return authResult;
+        }
+
+        var stages = await _context.ConceptStages.Include(s => s.Dependencies).ToListAsync();
+        foreach (var stage in stages)
+        {
+            stage.Dependencies.Clear();
+        }
+
+        _context.ConceptStages.RemoveRange(_context.ConceptStages);
+        _context.Concepts.RemoveRange(_context.Concepts);
+        await _context.SaveChangesAsync();
+        return NoContent();
+    }
+
     [HttpGet("{id}")]
     public async Task<ActionResult<ConceptSummaryDto>> GetConcept(int id)
     {
@@ -346,6 +367,13 @@ public class ConceptsController : ControllerBase
             ordered.Select(MapStageReference).ToList());
     }
 
+    [HttpGet("/api/stages/graph")]
+    public async Task<ActionResult<IEnumerable<StageSummaryDto>>> GetStageGraph()
+    {
+        var stages = await _graphService.LoadStageGraphAsync();
+        return stages.Select(MapStageSummary).ToList();
+    }
+
     private async Task<ActionResult<ConceptSummaryDto>> GetConceptSummaryResult(int conceptId)
     {
         var concepts = await _graphService.LoadConceptGraphAsync();
@@ -379,6 +407,7 @@ public class ConceptsController : ControllerBase
         return new StageSummaryDto(
             stage.Id,
             stage.ConceptId,
+            stage.Concept.Name,
             stage.Name,
             stage.Description,
             stage.CreatedAt,
@@ -435,6 +464,7 @@ public record StageReferenceDto(int Id, int ConceptId, string ConceptName, strin
 public record StageSummaryDto(
     int Id,
     int ConceptId,
+    string ConceptName,
     string Name,
     string Description,
     DateTime CreatedAt,

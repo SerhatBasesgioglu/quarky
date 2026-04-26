@@ -29,22 +29,17 @@ export class LearnerConceptsComponent {
 
   @ViewChild('graphWorkspace') private graphWorkspace?: ElementRef<HTMLDivElement>;
 
-  concepts: Concept[] = [];
-  selectedConcept: Concept | null = null;
+  stages: ConceptStage[] = [];
   selectedStageId: number | null = null;
+  selectedConcept: Concept | null = null;
   stagePrerequisites: StagePrerequisites | null = null;
-  progressById: Record<number, LearnerProgressStatus> = {};
+  progressByStageId: Record<number, LearnerProgressStatus> = {};
   graphViewMode: 'full' | 'journey' | 'direct' = 'full';
-  unrelatedVisibilityMode: 'dim' | 'hide' = 'dim';
   conceptSearchQuery = '';
   errorMessage = '';
 
-  get selectedConceptId(): number | null {
-    return this.selectedConcept?.id ?? null;
-  }
-
   get selectedStage(): ConceptStage | null {
-    return this.selectedConcept?.stages.find(stage => stage.id === this.selectedStageId) ?? null;
+    return this.stages.find(stage => stage.id === this.selectedStageId) ?? null;
   }
 
   get isGraphFullscreen(): boolean {
@@ -53,15 +48,15 @@ export class LearnerConceptsComponent {
 
   ngOnInit() {
     this.route.paramMap.subscribe(params => {
-      const conceptId = Number(params.get('id'));
-      const selectedConceptId = Number.isNaN(conceptId) ? null : conceptId;
+      const stageId = Number(params.get('id'));
+      const selectedStageId = Number.isNaN(stageId) ? null : stageId;
 
-      if (this.concepts.length) {
-        if (selectedConceptId) {
-          this.selectLocalConcept(selectedConceptId, this.selectedStageId);
+      if (this.stages.length) {
+        if (selectedStageId) {
+          this.selectLocalStage(selectedStageId);
         } else {
-          this.selectedConcept = null;
           this.selectedStageId = null;
+          this.selectedConcept = null;
           this.stagePrerequisites = null;
           this.conceptSearchQuery = '';
         }
@@ -69,7 +64,7 @@ export class LearnerConceptsComponent {
         return;
       }
 
-      this.loadConcepts(selectedConceptId);
+      this.loadStages(selectedStageId);
     });
   }
 
@@ -82,16 +77,20 @@ export class LearnerConceptsComponent {
   }
 
   getConceptStatus(conceptId: number): LearnerProgressStatus {
-    return this.progressById[conceptId] ?? 'not_started';
+    return this.progressByStageId[conceptId] ?? 'not_started';
   }
 
-  openConcept(conceptId: number) {
-    void this.router.navigate(['/learn', conceptId]);
+  openStage(stageId: number) {
+    this.selectLocalStage(stageId);
+    const stage = this.stages.find(s => s.id === stageId);
+    this.conceptSearchQuery = stage?.name ?? '';
   }
 
   clearFocusedConcept() {
+    this.selectedStageId = null;
+    this.selectedConcept = null;
+    this.stagePrerequisites = null;
     this.conceptSearchQuery = '';
-    void this.router.navigate(['/learn']);
   }
 
   selectStage(stageId: number) {
@@ -104,35 +103,31 @@ export class LearnerConceptsComponent {
     this.graphViewMode = viewMode;
   }
 
-  setUnrelatedVisibilityMode(mode: 'dim' | 'hide') {
-    this.unrelatedVisibilityMode = mode;
-  }
-
   submitConceptSearch() {
     const query = this.conceptSearchQuery.trim().toLowerCase();
     if (!query) {
       return;
     }
 
-    const exactMatch = this.concepts.find(concept => concept.name.toLowerCase() === query);
+    const exactMatch = this.stages.find(stage => stage.name.toLowerCase() === query);
     if (exactMatch) {
-      this.openConcept(exactMatch.id);
+      this.openStage(exactMatch.id);
       return;
     }
 
-    const partialMatch = this.concepts.find(concept => concept.name.toLowerCase().includes(query));
+    const partialMatch = this.stages.find(stage => stage.name.toLowerCase().includes(query));
     if (partialMatch) {
-      this.openConcept(partialMatch.id);
+      this.openStage(partialMatch.id);
     }
   }
 
-  getSearchSuggestions(): Concept[] {
+  getSearchSuggestions(): ConceptStage[] {
     const query = this.conceptSearchQuery.trim().toLowerCase();
     if (!query) {
-      return this.concepts.slice(0, 8);
+      return this.stages.slice(0, 8);
     }
 
-    return this.concepts.filter(concept => concept.name.toLowerCase().includes(query)).slice(0, 8);
+    return this.stages.filter(stage => stage.name.toLowerCase().includes(query)).slice(0, 8);
   }
 
   async toggleGraphFullscreen() {
@@ -183,31 +178,34 @@ export class LearnerConceptsComponent {
   }
 
   getReadyStages(): ConceptStage[] {
-    if (!this.selectedConcept) {
+    const conceptId = this.selectedStage?.conceptId;
+    if (!conceptId) {
       return [];
     }
 
-    return this.selectedConcept.stages.filter(
-      stage => this.getStageStatus(stage.id) !== 'done' && this.canCompleteStage(stage),
+    return this.stages.filter(
+      stage => stage.conceptId === conceptId && this.getStageStatus(stage.id) !== 'done' && this.canCompleteStage(stage),
     );
   }
 
   getBlockedStages(): ConceptStage[] {
-    if (!this.selectedConcept) {
+    const conceptId = this.selectedStage?.conceptId;
+    if (!conceptId) {
       return [];
     }
 
-    return this.selectedConcept.stages.filter(
-      stage => this.getStageStatus(stage.id) !== 'done' && !this.canCompleteStage(stage),
+    return this.stages.filter(
+      stage => stage.conceptId === conceptId && this.getStageStatus(stage.id) !== 'done' && !this.canCompleteStage(stage),
     );
   }
 
   getDoneStages(): ConceptStage[] {
-    if (!this.selectedConcept) {
+    const conceptId = this.selectedStage?.conceptId;
+    if (!conceptId) {
       return [];
     }
 
-    return this.selectedConcept.stages.filter(stage => this.getStageStatus(stage.id) === 'done');
+    return this.stages.filter(stage => stage.conceptId === conceptId && this.getStageStatus(stage.id) === 'done');
   }
 
   getCompletedPrerequisiteCount(): number {
@@ -254,24 +252,24 @@ export class LearnerConceptsComponent {
     return stage.id;
   }
 
-  private loadConcepts(selectedConceptId: number | null) {
-    this.conceptsApi.getConcepts().subscribe({
-      next: concepts => {
-        this.concepts = concepts;
+  private loadStages(selectedStageId: number | null) {
+    this.conceptsApi.getStageGraph().subscribe({
+      next: stages => {
+        this.stages = stages;
         this.refreshProgressSnapshot();
 
-        if (selectedConceptId) {
-          this.selectLocalConcept(selectedConceptId, this.selectedStageId);
+        if (selectedStageId) {
+          this.selectLocalStage(selectedStageId);
           return;
         }
 
-        this.selectedConcept = null;
         this.selectedStageId = null;
+        this.selectedConcept = null;
         this.stagePrerequisites = null;
         this.conceptSearchQuery = '';
       },
       error: () => {
-        this.errorMessage = 'Could not load concepts.';
+        this.errorMessage = 'Could not load stages.';
       },
     });
   }
@@ -288,73 +286,24 @@ export class LearnerConceptsComponent {
     });
   }
 
-  private selectLocalConcept(conceptId: number, preferredStageId: number | null) {
-    this.selectedConcept = this.concepts.find(candidate => candidate.id === conceptId) ?? null;
-    this.conceptSearchQuery = this.selectedConcept?.name ?? this.conceptSearchQuery;
+  private selectLocalStage(stageId: number) {
+    const stage = this.stages.find(s => s.id === stageId) ?? null;
+    this.selectedStageId = stageId;
+    this.selectedConcept = null;
+    this.conceptSearchQuery = stage?.name ?? this.conceptSearchQuery;
 
-    if (!this.selectedConcept) {
-      this.selectedStageId = null;
+    if (!stage) {
       this.stagePrerequisites = null;
       return;
     }
 
-    const nextStageId = this.resolvePreferredStageId(this.selectedConcept, preferredStageId);
-    this.selectedStageId = nextStageId;
-
-    if (nextStageId !== null) {
-      this.loadStagePrerequisites(nextStageId);
-      return;
-    }
-
-    this.stagePrerequisites = null;
-  }
-
-  private resolvePreferredStageId(concept: Concept, preferredStageId: number | null): number | null {
-    if (preferredStageId && concept.stages.some(stage => stage.id === preferredStageId)) {
-      return preferredStageId;
-    }
-
-    const readyStage = concept.stages
-      .filter(stage => this.getStageStatus(stage.id) !== 'done' && this.canCompleteStage(stage))
-      .sort((left, right) => left.name.localeCompare(right.name))[0];
-    if (readyStage) {
-      return readyStage.id;
-    }
-
-    const inProgressStage = concept.stages.find(stage => this.getStageStatus(stage.id) === 'in_progress');
-    if (inProgressStage) {
-      return inProgressStage.id;
-    }
-
-    const notDoneStage = concept.stages.find(stage => this.getStageStatus(stage.id) !== 'done');
-    if (notDoneStage) {
-      return notDoneStage.id;
-    }
-
-    return concept.stages[0]?.id ?? null;
+    this.loadStagePrerequisites(stageId);
   }
 
   private refreshProgressSnapshot() {
-    this.progressById = this.concepts.reduce<Record<number, LearnerProgressStatus>>((snapshot, concept) => {
-      const stageStatuses = concept.stages.map(stage => this.learnerProgress.getStageStatus(stage.id));
-      snapshot[concept.id] = this.getDerivedConceptStatus(stageStatuses);
+    this.progressByStageId = this.stages.reduce<Record<number, LearnerProgressStatus>>((snapshot, stage) => {
+      snapshot[stage.id] = this.learnerProgress.getStageStatus(stage.id);
       return snapshot;
     }, {});
-  }
-
-  private getDerivedConceptStatus(stageStatuses: LearnerProgressStatus[]): LearnerProgressStatus {
-    if (!stageStatuses.length) {
-      return 'not_started';
-    }
-
-    if (stageStatuses.every(status => status === 'done')) {
-      return 'done';
-    }
-
-    if (stageStatuses.some(status => status === 'done' || status === 'in_progress')) {
-      return 'in_progress';
-    }
-
-    return 'not_started';
   }
 }
