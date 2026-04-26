@@ -2,6 +2,27 @@
   display: block;
 }
 
+.graph-workspace {
+  position: relative;
+}
+
+.graph-workspace::after {
+  background:
+    linear-gradient(90deg, rgba(34, 211, 238, 0.05) 1px, transparent 1px),
+    linear-gradient(rgba(168, 85, 247, 0.05) 1px, transparent 1px);
+  background-size: 2.5rem 2.5rem;
+  border-radius: inherit;
+  content: "";
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.graph-workspace > * {
+  position: relative;
+  z-index: 1;
+}
+
 .graph-workspace:fullscreen {
   border-radius: 0;
   display: flex;

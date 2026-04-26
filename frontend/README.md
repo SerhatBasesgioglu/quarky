@@ -1,59 +1,52 @@
-# Quarky
+# Quarky Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.1.6.
+Angular 21 standalone frontend for the current `Dependex` slice.
 
-## Development server
+## Current shape
 
-To start a local development server, run:
+- `/learn` is the primary anonymous learner experience.
+- `/admin/concepts` is the authoring screen for concepts and dependencies.
+- Learner progress is stored in browser `localStorage`.
+- The learner experience now centers on an interactive dependency graph built with `cytoscape` and `cytoscape-dagre`.
 
-```bash
-ng serve
-```
+## Commands
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
-
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+Install dependencies:
 
 ```bash
-ng generate component component-name
+npm ci
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Start the dev server:
 
 ```bash
-ng generate --help
+npm start
 ```
 
-## Building
-
-To build the project run:
+Build the app:
 
 ```bash
-ng build
+npm run build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+Run tests:
 
 ```bash
-ng test
+npm test
 ```
 
-## Running end-to-end tests
+## Graph notes
 
-For end-to-end (e2e) testing, run:
+- The learner graph supports `Whole tree`, `Journey`, and `Direct only` modes.
+- Unrelated nodes can be dimmed or hidden.
+- Clicking empty graph space clears the current focus.
+- Fullscreen mode is available from the learner graph toolbar.
 
-```bash
-ng e2e
-```
+## Backend assumptions
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+- The frontend expects the API at `http://localhost:8080`.
+- Admin write requests must send the configured `X-Admin-Key`.
 
-## Additional Resources
+## Seed data
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+- Run `../db-hydrator/hydrate.sh` after the backend is up to load the curated concept graph plus the generated 200-concept load-test dataset.

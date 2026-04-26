@@ -2,7 +2,7 @@
 
 ## Repo Shape
 - No root package/task runner. Work from the subproject directory you are changing: `frontend/` for Angular, `backend/` for ASP.NET Core, `db-hydrator/` for seed scripts.
-- `frontend/` is an Angular 19 standalone-component app, not an NgModule-based app. Entry wiring is `src/main.ts` -> `src/app/app.config.ts` -> `src/app/app.routes.ts`.
+- `frontend/` is an Angular 21 standalone-component app, not an NgModule-based app. Entry wiring is `src/main.ts` -> `src/app/app.config.ts` -> `src/app/app.routes.ts`.
 - `backend/` is a single .NET 10 Web API project (`Quarky.csproj`) with EF Core + Npgsql. Controllers live in `backend/Controllers/`; migrations are checked in under `backend/Migrations/`.
 
 ## Commands
@@ -13,7 +13,7 @@
 - Backend run: `dotnet run` in `backend/`. Launch settings bind HTTP to `http://localhost:8080` and open Swagger in development.
 - Backend build: `dotnet build Quarky.sln` in `backend/`.
 - Full local stack: `docker compose --profile all up --build` from repo root starts API on `:8080`, UI on `:4200`, Postgres on `:5432`. Use `--profile app`, `--profile ui`, or `--profile db` to start individual services.
-- Seed concepts: run `db-hydrator/hydrate.sh` from `db-hydrator/` after the backend is up on `http://localhost:8080`; it requires `jq` and `curl`.
+- Seed concepts: run `db-hydrator/hydrate.sh` from `db-hydrator/` after the backend is up on `http://localhost:8080`; it requires `jq`, `curl`, and `node`. The hydrator now loads both the hand-authored seed graph and a generated 200-concept load-test dataset.
 
 ## Verified Gotchas
 - Use `npm`, not `pnpm` or a workspace tool. The only JS lockfile is `frontend/package-lock.json`.
@@ -21,6 +21,7 @@
 - Frontend API calls are currently hardcoded in feature components (`notes.component.ts`, `concepts.component.ts`) to `http://localhost:8080/api/...`. `src/app/environments.ts` and `src/app/core/api.service.ts` are not the active abstraction yet.
 - Frontend path aliasing is limited: `@models/*` maps to `frontend/src/app/models/*` in `frontend/tsconfig.json`.
 - The frontend styling/tooling stack is PrimeNG + Tailwind CSS v4 (`src/styles.css` imports Tailwind, PostCSS uses `@tailwindcss/postcss`). Preserve that stack when changing UI code.
+- The learner graph uses `cytoscape` + `cytoscape-dagre`; `frontend/angular.json` explicitly allows the CommonJS dagre adapter and has a larger initial bundle budget than the Angular defaults.
 - Backend expects PostgreSQL via `ConnectionStrings:Default`; local appsettings point to `127.0.0.1:5432`, while Docker Compose overrides the host to `db`.
 
 ## Current Product Direction

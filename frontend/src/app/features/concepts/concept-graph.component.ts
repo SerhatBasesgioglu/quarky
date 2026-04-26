@@ -28,9 +28,11 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
   @Input() concepts: Concept[] = [];
   @Input() selectedConceptId: number | null = null;
   @Input() progressById: Record<number, LearnerConceptStatus> = {};
-  @Input() viewMode: 'full' | 'direct' = 'full';
+  @Input() viewMode: 'full' | 'journey' | 'direct' = 'full';
+  @Input() unrelatedVisibilityMode: 'dim' | 'hide' = 'dim';
 
   @Output() conceptSelected = new EventEmitter<number>();
+  @Output() focusCleared = new EventEmitter<void>();
 
   @ViewChild('graphContainer') private graphContainer?: ElementRef<HTMLDivElement>;
 
@@ -47,7 +49,7 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
       return;
     }
 
-    if (changes['viewMode']) {
+    if (changes['viewMode'] || changes['unrelatedVisibilityMode']) {
       this.renderGraph(false);
       return;
     }
@@ -84,20 +86,20 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
           selector: 'node',
           style: {
             label: 'data(label)',
-            'background-color': '#cbd5e1',
-            color: '#0f172a',
+            'background-color': '#1f2937',
+            color: '#f8fafc',
             'text-wrap': 'wrap',
-            'text-max-width': '110px',
+            'text-max-width': '100px',
             'text-valign': 'center',
             'text-halign': 'center',
-            'font-size': '11px',
+            'font-size': '10px',
             'font-weight': 600,
             'text-outline-width': 0,
             'border-width': 2,
-            'border-color': '#94a3b8',
-            width: '120px',
-            height: '56px',
-            padding: '8px',
+            'border-color': '#475569',
+            width: '108px',
+            height: '48px',
+            padding: '6px',
             shape: 'round-rectangle',
             opacity: 1,
           },
@@ -106,11 +108,11 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
           selector: 'edge',
           style: {
             width: 2,
-            'line-color': '#cbd5e1',
-            'target-arrow-color': '#cbd5e1',
+            'line-color': '#475569',
+            'target-arrow-color': '#475569',
             'target-arrow-shape': 'triangle',
             'curve-style': 'bezier',
-            opacity: 0.9,
+            opacity: 0.75,
           },
         },
         {
@@ -136,25 +138,25 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
         {
           selector: '.status-not-started',
           style: {
-            'background-color': '#e2e8f0',
-            'border-color': '#94a3b8',
-            color: '#334155',
+            'background-color': '#0f172a',
+            'border-color': '#334155',
+            color: '#cbd5e1',
           },
         },
         {
           selector: '.status-in-progress',
           style: {
-            'background-color': '#fef3c7',
+            'background-color': '#422006',
             'border-color': '#f59e0b',
-            color: '#92400e',
+            color: '#fde68a',
           },
         },
         {
           selector: '.status-done',
           style: {
-            'background-color': '#d1fae5',
+            'background-color': '#052e16',
             'border-color': '#10b981',
-            color: '#065f46',
+            color: '#a7f3d0',
           },
         },
         {
@@ -220,6 +222,12 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
       const conceptId = Number(event.target.data('id'));
       if (!Number.isNaN(conceptId)) {
         this.conceptSelected.emit(conceptId);
+      }
+    });
+
+    this.graph.on('tap', event => {
+      if (event.target === this.graph) {
+        this.focusCleared.emit();
       }
     });
 
@@ -344,36 +352,41 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
   }
 
   private getVisibleConcepts(): Concept[] {
-    if (this.viewMode !== 'direct' || this.selectedConceptId === null) {
+    if (this.selectedConceptId === null) {
       return this.concepts;
     }
 
-    const selectedConcept = this.concepts.find(concept => concept.id === this.selectedConceptId);
-    if (!selectedConcept) {
+    if (this.viewMode === 'full' && this.unrelatedVisibilityMode !== 'hide') {
       return this.concepts;
     }
 
-    const visibleIds = new Set<number>([selectedConcept.id]);
-
-    selectedConcept.dependencies.forEach(dependency => {
-      visibleIds.add(dependency.id);
-    });
-
-    this.concepts
-      .filter(concept => concept.dependencies.some(dependency => dependency.id === selectedConcept.id))
-      .forEach(concept => {
-        visibleIds.add(concept.id);
-      });
+    const visibleIds = this.getJourneyConceptIds();
+    if (visibleIds.size === 0) {
+      return this.concepts;
+    }
 
     return this.concepts.filter(concept => visibleIds.has(concept.id));
   }
 
   private shouldShowEdge(conceptId: number, dependencyId: number): boolean {
-    if (this.viewMode !== 'direct' || this.selectedConceptId === null) {
+    if (this.selectedConceptId === null) {
       return true;
     }
 
-    return conceptId === this.selectedConceptId || dependencyId === this.selectedConceptId;
+    if (this.viewMode === 'full' && this.unrelatedVisibilityMode !== 'hide') {
+      return true;
+    }
+
+    const journeyIds = this.getJourneyConceptIds();
+    if (!journeyIds.has(conceptId) || !journeyIds.has(dependencyId)) {
+      return false;
+    }
+
+    if (this.viewMode === 'direct') {
+      return conceptId === this.selectedConceptId || dependencyId === this.selectedConceptId;
+    }
+
+    return true;
   }
 
   private getNodeClasses(conceptId: number): string {
@@ -392,10 +405,52 @@ export class ConceptGraphComponent implements AfterViewInit, OnChanges, OnDestro
     return {
       name: 'dagre',
       rankDir: 'BT',
-      nodeSep: 40,
-      rankSep: 80,
-      edgeSep: 12,
+      nodeSep: 18,
+      rankSep: 44,
+      edgeSep: 6,
       animate: false,
     } as const;
+  }
+
+  private getJourneyConceptIds(): Set<number> {
+    if (this.selectedConceptId === null) {
+      return new Set();
+    }
+
+    const selectedConcept = this.concepts.find(concept => concept.id === this.selectedConceptId);
+    if (!selectedConcept) {
+      return new Set();
+    }
+
+    if (this.viewMode === 'direct') {
+      const visibleIds = new Set<number>([selectedConcept.id]);
+
+      selectedConcept.dependencies.forEach(dependency => {
+        visibleIds.add(dependency.id);
+      });
+
+      this.concepts
+        .filter(concept => concept.dependencies.some(dependency => dependency.id === selectedConcept.id))
+        .forEach(concept => {
+          visibleIds.add(concept.id);
+        });
+
+      return visibleIds;
+    }
+
+    if (!this.graph) {
+      return new Set([selectedConcept.id]);
+    }
+
+    const selectedNode = this.graph.getElementById(this.selectedConceptId.toString());
+    if (selectedNode.empty()) {
+      return new Set([selectedConcept.id]);
+    }
+
+    const journeyNodes = selectedNode
+      .union(selectedNode.predecessors().nodes())
+      .union(selectedNode.successors().nodes());
+
+    return new Set(journeyNodes.map(node => Number(node.id())));
   }
 }

@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, ElementRef, ViewChild, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { Concept, ConceptPrerequisites } from '@models/concept.model';
@@ -12,7 +13,7 @@ import {
 
 @Component({
   selector: 'app-learner-concepts',
-  imports: [CommonModule, ButtonModule, ConceptGraphComponent],
+  imports: [CommonModule, FormsModule, ButtonModule, ConceptGraphComponent],
   templateUrl: './learner-concepts.component.html',
   styleUrl: './learner-concepts.component.css',
 })
@@ -28,7 +29,9 @@ export class LearnerConceptsComponent {
   selectedConcept: Concept | null = null;
   prerequisites: ConceptPrerequisites | null = null;
   progressById: Record<number, LearnerConceptStatus> = {};
-  graphViewMode: 'full' | 'direct' = 'full';
+  graphViewMode: 'full' | 'journey' | 'direct' = 'full';
+  unrelatedVisibilityMode: 'dim' | 'hide' = 'dim';
+  conceptSearchQuery = '';
   errorMessage = '';
 
   get selectedConceptId(): number | null {
@@ -51,6 +54,7 @@ export class LearnerConceptsComponent {
         } else {
           this.selectedConcept = null;
           this.prerequisites = null;
+          this.conceptSearchQuery = '';
         }
 
         return;
@@ -76,8 +80,46 @@ export class LearnerConceptsComponent {
     void this.router.navigate(['/learn', conceptId]);
   }
 
-  setGraphViewMode(viewMode: 'full' | 'direct') {
+  clearFocusedConcept() {
+    this.conceptSearchQuery = '';
+    void this.router.navigate(['/learn']);
+  }
+
+  setGraphViewMode(viewMode: 'full' | 'journey' | 'direct') {
     this.graphViewMode = viewMode;
+  }
+
+  setUnrelatedVisibilityMode(mode: 'dim' | 'hide') {
+    this.unrelatedVisibilityMode = mode;
+  }
+
+  submitConceptSearch() {
+    const query = this.conceptSearchQuery.trim().toLowerCase();
+    if (!query) {
+      return;
+    }
+
+    const exactMatch = this.concepts.find(concept => concept.name.toLowerCase() === query);
+    if (exactMatch) {
+      this.openConcept(exactMatch.id);
+      return;
+    }
+
+    const partialMatch = this.concepts.find(concept => concept.name.toLowerCase().includes(query));
+    if (partialMatch) {
+      this.openConcept(partialMatch.id);
+    }
+  }
+
+  getSearchSuggestions(): Concept[] {
+    const query = this.conceptSearchQuery.trim().toLowerCase();
+    if (!query) {
+      return this.concepts.slice(0, 8);
+    }
+
+    return this.concepts
+      .filter(concept => concept.name.toLowerCase().includes(query))
+      .slice(0, 8);
   }
 
   async toggleGraphFullscreen() {
@@ -176,6 +218,7 @@ export class LearnerConceptsComponent {
 
         this.selectedConcept = null;
         this.prerequisites = null;
+        this.conceptSearchQuery = '';
       },
       error: () => {
         this.errorMessage = 'Could not load concepts.';
@@ -197,6 +240,7 @@ export class LearnerConceptsComponent {
 
   private selectLocalConcept(conceptId: number) {
     this.selectedConcept = this.concepts.find(candidate => candidate.id === conceptId) || null;
+    this.conceptSearchQuery = this.selectedConcept?.name ?? this.conceptSearchQuery;
   }
 
   private refreshProgressSnapshot() {
