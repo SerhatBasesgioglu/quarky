@@ -1,17 +1,14 @@
 import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
-  Concept,
-  ConceptPrerequisites,
-  ConceptWriteModel,
-} from '@models/concept.model';
+import { Concept, ConceptPrerequisites, ConceptWriteModel } from '@models/concept.model';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
-import { environment } from '../../environments';
+import { AdminSessionService } from './admin-session.service';
+import { ConceptsApiService } from './concepts-api.service';
 
 @Component({
   selector: 'app-concepts',
@@ -27,16 +24,17 @@ import { environment } from '../../environments';
   styleUrl: './concepts.component.css',
 })
 export class ConceptsComponent {
-  private readonly http = inject(HttpClient);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly apiUrl = `${environment.apiUrl}/api/concepts`;
+  private readonly conceptsApi = inject(ConceptsApiService);
+  private readonly adminSession = inject(AdminSessionService);
 
   concepts: Concept[] = [];
   selectedConcept: Concept | null = null;
   prerequisites: ConceptPrerequisites | null = null;
   draft: ConceptWriteModel = this.emptyDraft();
   selectedDependencyId: number | null = null;
+  adminKeyInput = this.adminSession.getAdminKey();
   isSaving = false;
   errorMessage = '';
 
@@ -58,20 +56,51 @@ export class ConceptsComponent {
     );
   }
 
+  get hasAdminKey(): boolean {
+    return this.adminSession.hasAdminKey();
+  }
+
+  saveAdminKey() {
+    const adminKey = this.adminKeyInput.trim();
+    if (!adminKey) {
+      this.errorMessage = 'Enter the admin key to unlock editing.';
+      return;
+    }
+
+    this.adminSession.setAdminKey(adminKey);
+    this.adminKeyInput = adminKey;
+    this.errorMessage = '';
+  }
+
+  clearAdminKey() {
+    this.adminSession.clearAdminKey();
+    this.adminKeyInput = '';
+    this.errorMessage = '';
+  }
+
   startCreate() {
     this.selectedConcept = null;
     this.prerequisites = null;
     this.selectedDependencyId = null;
     this.errorMessage = '';
     this.draft = this.emptyDraft();
-    void this.router.navigate(['/concepts']);
+    void this.router.navigate(['/admin/concepts']);
   }
 
   selectConcept(conceptId: number) {
-    void this.router.navigate(['/concepts', conceptId]);
+    void this.router.navigate(['/admin/concepts', conceptId]);
+  }
+
+  openLearnerView(conceptId: number) {
+    void this.router.navigate(['/learn', conceptId]);
   }
 
   saveConcept() {
+    const adminKey = this.requireAdminKey();
+    if (!adminKey) {
+      return;
+    }
+
     const payload = {
       name: this.draft.name.trim(),
       description: this.draft.description.trim(),
@@ -86,23 +115,23 @@ export class ConceptsComponent {
     this.errorMessage = '';
 
     if (this.selectedConcept) {
-      this.http
-        .put<Concept>(`${this.apiUrl}/${this.selectedConcept.id}`, payload)
+      this.conceptsApi
+        .updateConcept(this.selectedConcept.id, payload, adminKey)
         .subscribe({
           next: concept => {
             this.upsertConcept(concept);
             this.selectLocalConcept(concept.id);
             this.isSaving = false;
           },
-          error: () => {
-            this.errorMessage = 'Could not save the concept.';
+          error: error => {
+            this.errorMessage = this.getWriteErrorMessage(error, 'Could not save the concept.');
             this.isSaving = false;
           },
         });
       return;
     }
 
-    this.http.post<Concept>(this.apiUrl, payload).subscribe({
+    this.conceptsApi.createConcept(payload, adminKey).subscribe({
       next: concept => {
         this.concepts = [...this.concepts, concept].sort((left, right) =>
           left.name.localeCompare(right.name),
@@ -110,8 +139,8 @@ export class ConceptsComponent {
         this.isSaving = false;
         this.selectConcept(concept.id);
       },
-      error: () => {
-        this.errorMessage = 'Could not create the concept.';
+      error: error => {
+        this.errorMessage = this.getWriteErrorMessage(error, 'Could not create the concept.');
         this.isSaving = false;
       },
     });
@@ -122,14 +151,19 @@ export class ConceptsComponent {
       return;
     }
 
+    const adminKey = this.requireAdminKey();
+    if (!adminKey) {
+      return;
+    }
+
     const conceptId = this.selectedConcept.id;
-    this.http.delete<void>(`${this.apiUrl}/${conceptId}`).subscribe({
+    this.conceptsApi.deleteConcept(conceptId, adminKey).subscribe({
       next: () => {
         this.concepts = this.concepts.filter(concept => concept.id !== conceptId);
         this.startCreate();
       },
-      error: () => {
-        this.errorMessage = 'Could not delete the concept.';
+      error: error => {
+        this.errorMessage = this.getWriteErrorMessage(error, 'Could not delete the concept.');
       },
     });
   }
@@ -139,12 +173,14 @@ export class ConceptsComponent {
       return;
     }
 
+    const adminKey = this.requireAdminKey();
+    if (!adminKey) {
+      return;
+    }
+
     this.errorMessage = '';
-    this.http
-      .post<Concept>(
-        `${this.apiUrl}/${this.selectedConcept.id}/dependencies/${this.selectedDependencyId}`,
-        {},
-      )
+    this.conceptsApi
+      .addDependency(this.selectedConcept.id, this.selectedDependencyId, adminKey)
       .subscribe({
         next: concept => {
           this.selectedDependencyId = null;
@@ -153,7 +189,7 @@ export class ConceptsComponent {
           this.loadPrerequisites(concept.id);
         },
         error: error => {
-          this.errorMessage = error.error || 'Could not add that dependency.';
+          this.errorMessage = this.getWriteErrorMessage(error, 'Could not add that dependency.');
         },
       });
   }
@@ -163,23 +199,28 @@ export class ConceptsComponent {
       return;
     }
 
+    const adminKey = this.requireAdminKey();
+    if (!adminKey) {
+      return;
+    }
+
     this.errorMessage = '';
-    this.http
-      .delete<Concept>(`${this.apiUrl}/${this.selectedConcept.id}/dependencies/${dependencyId}`)
+    this.conceptsApi
+      .removeDependency(this.selectedConcept.id, dependencyId, adminKey)
       .subscribe({
         next: concept => {
           this.upsertConcept(concept);
           this.selectLocalConcept(concept.id);
           this.loadPrerequisites(concept.id);
         },
-        error: () => {
-          this.errorMessage = 'Could not remove that dependency.';
+        error: error => {
+          this.errorMessage = this.getWriteErrorMessage(error, 'Could not remove that dependency.');
         },
       });
   }
 
   private loadConcepts(selectedConceptId: number | null) {
-    this.http.get<Concept[]>(this.apiUrl).subscribe({
+    this.conceptsApi.getConcepts().subscribe({
       next: concepts => {
         this.concepts = concepts;
 
@@ -200,7 +241,7 @@ export class ConceptsComponent {
   }
 
   private loadPrerequisites(conceptId: number) {
-    this.http.get<ConceptPrerequisites>(`${this.apiUrl}/${conceptId}/prerequisites`).subscribe({
+    this.conceptsApi.getPrerequisites(conceptId).subscribe({
       next: prerequisites => {
         this.prerequisites = prerequisites;
       },
@@ -239,5 +280,31 @@ export class ConceptsComponent {
       name: '',
       description: '',
     };
+  }
+
+  private requireAdminKey(): string | null {
+    const adminKey = this.adminSession.getAdminKey();
+    if (!adminKey) {
+      this.errorMessage = 'Enter the admin key to unlock editing.';
+      return null;
+    }
+
+    return adminKey;
+  }
+
+  private getWriteErrorMessage(error: HttpErrorResponse, fallbackMessage: string): string {
+    if (error.status === 401) {
+      return 'Admin key required.';
+    }
+
+    if (error.status === 403) {
+      return 'Admin key was rejected by the server.';
+    }
+
+    if (typeof error.error === 'string' && error.error.trim()) {
+      return error.error;
+    }
+
+    return fallbackMessage;
   }
 }

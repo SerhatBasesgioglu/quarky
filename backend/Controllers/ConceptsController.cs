@@ -8,10 +8,13 @@ namespace Quarky.Controllers;
 public class ConceptsController : ControllerBase
 {
     private readonly AppDbContext _context;
+    private readonly IConfiguration _configuration;
+    private const string AdminKeyHeaderName = "X-Admin-Key";
 
-    public ConceptsController(AppDbContext context)
+    public ConceptsController(AppDbContext context, IConfiguration configuration)
     {
         _context = context;
+        _configuration = configuration;
     }
 
     [HttpGet]
@@ -43,6 +46,12 @@ public class ConceptsController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<ConceptSummaryDto>> CreateConcept(CreateOrUpdateConceptRequest request)
     {
+        var authResult = RequireAdminKey();
+        if (authResult is not null)
+        {
+            return authResult;
+        }
+
         var now = DateTime.UtcNow;
         var concept = new Concept
         {
@@ -61,6 +70,12 @@ public class ConceptsController : ControllerBase
     [HttpPut("{id}")]
     public async Task<ActionResult<ConceptSummaryDto>> UpdateConcept(int id, CreateOrUpdateConceptRequest request)
     {
+        var authResult = RequireAdminKey();
+        if (authResult is not null)
+        {
+            return authResult;
+        }
+
         var concept = await _context.Concepts
             .Include(c => c.Dependencies)
             .FirstOrDefaultAsync(c => c.Id == id);
@@ -82,6 +97,12 @@ public class ConceptsController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> DeleteConcept(int id)
     {
+        var authResult = RequireAdminKey();
+        if (authResult is not null)
+        {
+            return authResult;
+        }
+
         var concept = await _context.Concepts.FindAsync(id);
         if (concept == null)
         {
@@ -115,6 +136,12 @@ public class ConceptsController : ControllerBase
     [HttpPost("{id}/dependencies/{dependencyId}")]
     public async Task<ActionResult<ConceptSummaryDto>> AddDependency(int id, int dependencyId)
     {
+        var authResult = RequireAdminKey();
+        if (authResult is not null)
+        {
+            return authResult;
+        }
+
         if (id == dependencyId)
         {
             return BadRequest("A concept cannot depend on itself.");
@@ -152,6 +179,12 @@ public class ConceptsController : ControllerBase
     [HttpDelete("{id}/dependencies/{dependencyId}")]
     public async Task<ActionResult<ConceptSummaryDto>> RemoveDependency(int id, int dependencyId)
     {
+        var authResult = RequireAdminKey();
+        if (authResult is not null)
+        {
+            return authResult;
+        }
+
         var concept = await _context.Concepts
             .Include(c => c.Dependencies)
             .FirstOrDefaultAsync(c => c.Id == id);
@@ -252,6 +285,29 @@ public class ConceptsController : ControllerBase
 
         var visited = new HashSet<int>();
         return HasPathToConcept(dependency, conceptId, conceptsById, visited);
+    }
+
+    private ActionResult? RequireAdminKey()
+    {
+        var configuredAdminKey = _configuration["Admin:Key"];
+        if (string.IsNullOrWhiteSpace(configuredAdminKey))
+        {
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                "Admin key is not configured on the server.");
+        }
+
+        if (!Request.Headers.TryGetValue(AdminKeyHeaderName, out var suppliedAdminKey)
+            || string.IsNullOrWhiteSpace(suppliedAdminKey))
+        {
+            return Unauthorized("Admin key required.");
+        }
+
+        if (!string.Equals(suppliedAdminKey.ToString(), configuredAdminKey, StringComparison.Ordinal))
+        {
+            return Forbid();
+        }
+
+        return null;
     }
 
     private static bool HasPathToConcept(

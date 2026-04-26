@@ -5,16 +5,22 @@
         <p class="text-xs font-semibold uppercase tracking-[0.24em] text-violet-600">Quarky</p>
         <h1 class="mt-1 text-2xl font-semibold">Dependex minimal app</h1>
         <p class="mt-1 max-w-2xl text-sm text-slate-500">
-          Model concepts, define prerequisites, and preview the learner path computed from the graph.
+          Separate admin authoring from the anonymous learner experience while tracking progress in the browser.
         </p>
       </div>
 
       <nav class="flex gap-2 rounded-2xl bg-slate-100 p-1">
         <a
-          routerLink="/concepts"
+          routerLink="/learn"
           routerLinkActive="app-nav-link-active"
           class="app-nav-link">
-          Concepts
+          Learn
+        </a>
+        <a
+          routerLink="/admin/concepts"
+          routerLinkActive="app-nav-link-active"
+          class="app-nav-link">
+          Admin
         </a>
         <a
           routerLink="/notes"

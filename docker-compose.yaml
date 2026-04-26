@@ -10,6 +10,7 @@ services:
     environment:
       ASPNETCORE_URLS: http://0.0.0.0:8080
       ASPNETCORE_ENVIRONMENT: Development
+      Admin__Key: dev-admin-key
       ConnectionStrings__Default: Host=db;Port=5432;Database=db;Username=user;Password=pass
     ports:
       - 8080:8080
