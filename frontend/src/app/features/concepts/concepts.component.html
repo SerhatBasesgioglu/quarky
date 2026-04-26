@@ -1,5 +1,189 @@
-<ul>
-  @for (concept of concepts; track concept) {
-    <li>{{ concept.name }} - {{ concept.description }}</li>
-  }
-</ul>
+<div class="grid gap-6 lg:grid-cols-[18rem_minmax(0,1fr)_22rem]">
+  <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <div class="mb-4 flex items-center justify-between gap-3">
+      <div>
+        <h2 class="text-lg font-semibold text-slate-900">Concepts</h2>
+        <p class="text-sm text-slate-500">Author the knowledge graph.</p>
+      </div>
+
+      <p-button (onClick)="startCreate()" label="New" severity="contrast" size="small" />
+    </div>
+
+    <div class="space-y-2">
+      @for (concept of concepts; track concept.id) {
+        <button
+          type="button"
+          class="w-full rounded-xl border px-3 py-3 text-left transition"
+          [class.border-violet-500]="selectedConcept?.id === concept.id"
+          [class.bg-violet-50]="selectedConcept?.id === concept.id"
+          [class.border-slate-200]="selectedConcept?.id !== concept.id"
+          [routerLink]="['/concepts', concept.id]">
+          <div class="font-medium text-slate-900">{{ concept.name }}</div>
+          <p class="mt-1 line-clamp-2 text-sm text-slate-500">
+            {{ concept.description || 'No description yet.' }}
+          </p>
+          <div class="mt-2 text-xs text-slate-400">
+            {{ concept.dependencies.length }} prerequisite{{ concept.dependencies.length === 1 ? '' : 's' }}
+          </div>
+        </button>
+      }
+
+      @if (!concepts.length) {
+        <p class="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-sm text-slate-500">
+          Create the first concept to start the graph.
+        </p>
+      }
+    </div>
+  </section>
+
+  <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div class="mb-5 flex items-start justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-semibold text-slate-950">
+          {{ selectedConcept ? 'Edit concept' : 'Create concept' }}
+        </h1>
+        <p class="mt-1 text-sm text-slate-500">
+          Keep concepts small and connect them through required prerequisites.
+        </p>
+      </div>
+
+      @if (selectedConcept) {
+        <p-button
+          (onClick)="deleteSelectedConcept()"
+          label="Delete"
+          severity="danger"
+          [outlined]="true"
+          size="small" />
+      }
+    </div>
+
+    <div class="space-y-4">
+      <div class="space-y-2">
+        <label class="text-sm font-medium text-slate-700" for="concept-name">Name</label>
+        <input
+          id="concept-name"
+          pInputText
+          class="w-full"
+          placeholder="Closure"
+          [(ngModel)]="draft.name" />
+      </div>
+
+      <div class="space-y-2">
+        <label class="text-sm font-medium text-slate-700" for="concept-description">Description</label>
+        <textarea
+          id="concept-description"
+          pTextarea
+          [autoResize]="true"
+          rows="7"
+          class="w-full"
+          placeholder="Explain what this concept means and why it matters."
+          [(ngModel)]="draft.description"></textarea>
+      </div>
+
+      <div class="flex flex-wrap gap-3">
+        <p-button
+          (onClick)="saveConcept()"
+          [label]="selectedConcept ? 'Save changes' : 'Create concept'"
+          [loading]="isSaving"
+          severity="success" />
+
+        @if (selectedConcept) {
+          <p-button
+            (onClick)="selectConcept(selectedConcept.id)"
+            label="Open learner view"
+            [outlined]="true"
+            severity="secondary" />
+        }
+      </div>
+
+      @if (errorMessage) {
+        <p class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+          {{ errorMessage }}
+        </p>
+      }
+    </div>
+
+    @if (selectedConcept) {
+      <div class="mt-8 border-t border-slate-200 pt-6">
+        <div class="mb-4">
+          <h2 class="text-lg font-semibold text-slate-900">Required prerequisites</h2>
+          <p class="text-sm text-slate-500">Attach direct dependencies to define the graph.</p>
+        </div>
+
+        <div class="flex flex-col gap-3 sm:flex-row">
+          <select
+            class="min-h-11 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900"
+            [(ngModel)]="selectedDependencyId">
+            <option [ngValue]="null">Choose a concept</option>
+            @for (concept of availableDependencies; track concept.id) {
+              <option [ngValue]="concept.id">{{ concept.name }}</option>
+            }
+          </select>
+
+          <p-button
+            (onClick)="addDependency()"
+            label="Add dependency"
+            [disabled]="selectedDependencyId === null" />
+        </div>
+
+        <div class="mt-4 space-y-2">
+          @for (dependency of selectedConcept.dependencies; track dependency.id) {
+            <div class="flex items-center justify-between rounded-xl border border-slate-200 px-3 py-3">
+              <span class="font-medium text-slate-800">{{ dependency.name }}</span>
+              <p-button
+                (onClick)="removeDependency(dependency.id)"
+                icon="pi pi-times"
+                severity="danger"
+                [text]="true"
+                ariaLabel="Remove dependency" />
+            </div>
+          }
+
+          @if (!selectedConcept.dependencies.length) {
+            <p class="rounded-xl border border-dashed border-slate-200 px-3 py-4 text-sm text-slate-500">
+              This concept has no prerequisites yet.
+            </p>
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="rounded-2xl border border-slate-200 bg-slate-950 p-5 text-slate-50 shadow-sm">
+    <div class="mb-4">
+      <p class="text-xs uppercase tracking-[0.2em] text-violet-300">Learner view</p>
+      <h2 class="mt-2 text-xl font-semibold">
+        {{ prerequisites?.name || 'Select a concept' }}
+      </h2>
+      <p class="mt-2 text-sm leading-6 text-slate-300">
+        {{ prerequisites?.description || 'Opening a concept computes the ordered prerequisites a learner should cover first.' }}
+      </p>
+    </div>
+
+    @if (prerequisites) {
+      <div class="rounded-2xl bg-white/5 p-4">
+        <div class="mb-3 flex items-center justify-between">
+          <h3 class="font-medium text-white">Computed path</h3>
+          <span class="text-xs text-slate-400">
+            {{ prerequisites.orderedPrerequisites.length }} step{{ prerequisites.orderedPrerequisites.length === 1 ? '' : 's' }}
+          </span>
+        </div>
+
+        <div class="space-y-3">
+          @for (dependency of prerequisites.orderedPrerequisites; track dependency.id; let index = $index) {
+            <div class="rounded-xl border border-white/10 bg-white/5 px-3 py-3">
+              <div class="text-xs uppercase tracking-[0.18em] text-violet-300">Step {{ index + 1 }}</div>
+              <div class="mt-1 font-medium text-white">{{ dependency.name }}</div>
+            </div>
+          }
+
+          @if (!prerequisites.orderedPrerequisites.length) {
+            <p class="rounded-xl border border-dashed border-white/15 px-3 py-4 text-sm text-slate-300">
+              This concept is ready immediately. No prerequisites are required.
+            </p>
+          }
+        </div>
+      </div>
+    }
+  </section>
+</div>

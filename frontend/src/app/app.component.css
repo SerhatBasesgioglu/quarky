@@ -1,0 +1,19 @@
+.app-nav-link {
+  border-radius: 1rem;
+  color: rgb(71 85 105);
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0.7rem 1rem;
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.app-nav-link:hover {
+  background-color: rgb(226 232 240);
+  color: rgb(15 23 42);
+}
+
+.app-nav-link-active {
+  background-color: rgb(15 23 42);
+  color: white;
+}
