@@ -23,7 +23,7 @@
 - The frontend styling/tooling stack is PrimeNG + Tailwind CSS v4 (`src/styles.css` imports Tailwind, PostCSS uses `@tailwindcss/postcss`). Preserve that stack when changing UI code.
 - The learner graph uses `cytoscape` + `cytoscape-dagre`; `frontend/angular.json` explicitly allows the CommonJS dagre adapter and has a larger initial bundle budget than the Angular defaults.
 - Backend expects PostgreSQL via `ConnectionStrings:Default`; local appsettings point to `127.0.0.1:5432`, while Docker Compose overrides the host to `db`.
-- Backend concept graph logic still lives directly in `backend/Controllers/ConceptsController.cs`; there is no separate domain/service layer for prerequisite traversal or cycle checks yet.
+- Backend concept graph logic for prerequisite traversal lives in `StageGraphService.cs`; `Concept.cs` and `ConceptStage.cs` model the entities.
 - Backend write protection is still a temporary shared `X-Admin-Key` model, and `Program.cs` currently enables permissive CORS with `AllowAnyOrigin`.
 
 ## Current Product Direction
@@ -31,6 +31,7 @@
 - `Dependex` is the current primary product direction. It should be modeled as a dynamic prerequisite engine: when a user opens a concept, the app computes what they need to know first instead of reading from a stored roadmap entity.
 - Keep progression modeling flexible. `Concept` plus stage-like progression units is a better mental model than rigid linear levels; dependencies should be able to evolve beyond strict prerequisites later.
 - First release assumptions from planning: cloud-hosted, controlled by the project owner, and content authored by trusted authors only. Future dependency kinds may expand (`required`, `recommended`, `trivia`, etc.), but v1 behavior should stay simple.
+- Keep progression modeling flexible. Concepts contain stages, and stages carry the real prerequisite edges; this is a better mental model than rigid linear levels, and dependencies should be able to evolve beyond strict prerequisites later.
 - Other plugin ideas are shaping constraints, not near-term scope: prefer an Obsidian connector before building `Notorious`, and treat `Snoopshot` as a future capture plugin rather than a foundation requirement today.
 
 ## Working With Vault
